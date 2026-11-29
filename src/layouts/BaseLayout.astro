@@ -53,8 +53,9 @@ const searchPath = pathTo('posts/?focus=search');
     <CobaltNavigation isHome={active === 'home'} />
   </head>
   <body>
+    <span class="top-anchor" id="top" tabindex="-1"></span>
     <a class="skip-link" href="#main">跳到正文</a>
-    <header class="site-header" id="top" tabindex="-1">
+    <header class="site-header">
       <div class="container header-inner">
         <a class="wordmark" href={pathTo()} aria-label="TS2Kk Blog 首页" aria-current={active === 'home' ? 'page' : undefined}>
           <span class="wordmark-name">TS2Kk</span>

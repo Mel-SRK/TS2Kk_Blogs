@@ -54,7 +54,7 @@ const navPaths = [homePath, pathTo('posts/'), pathTo('about/')];
       departure?.movement.cancel();
       departure?.traveler.remove();
       departure = undefined;
-      root.classList.remove('cobalt-traveling');
+      root.classList.remove('cobalt-traveling', 'cobalt-traveling-cover');
     }
 
     function targetStyle(pathname) {
@@ -100,11 +100,13 @@ const navPaths = [homePath, pathTo('posts/'), pathTo('about/')];
       const target = targetStyle(destination.pathname);
       if (!target) return;
 
+      const betweenTabs = !isHome && destination.pathname !== homePath;
+      const header = betweenTabs ? document.querySelector('.site-header') : null;
       const traveler = document.createElement('div');
       traveler.className = 'cobalt-traveler';
       traveler.setAttribute('aria-hidden', 'true');
       Object.assign(traveler.style, target);
-      document.body.append(traveler);
+      (header ?? document.body).append(traveler);
       const to = traveler.getBoundingClientRect();
       if (!to.width || !to.height) {
         traveler.remove();
@@ -114,6 +116,7 @@ const navPaths = [homePath, pathTo('posts/'), pathTo('about/')];
       event.preventDefault();
       clearDeparture();
       root.classList.add('cobalt-traveling');
+      if (!betweenTabs) root.classList.add('cobalt-traveling-cover');
       const movement = traveler.animate([
         {
           transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.width / to.width}, ${from.height / to.height})`,
