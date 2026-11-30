@@ -3,6 +3,7 @@ import '@fontsource-variable/geist';
 import '@fontsource-variable/space-grotesk';
 import '@fontsource-variable/jetbrains-mono/wght.css';
 import CobaltNavigation from '../components/CobaltNavigation.astro';
+import CommandPalette from '../components/CommandPalette.astro';
 import '../styles/global.css';
 import { pathTo, siteDescription, siteName, siteProfile } from '../lib/site';
 
@@ -12,9 +13,10 @@ interface Props {
   active?: 'home' | 'posts' | 'about';
   cover?: string;
   noindex?: boolean;
+  structuredData?: Record<string, unknown>;
 }
 
-const { title, description = siteDescription, active, cover, noindex = false } = Astro.props;
+const { title, description = siteDescription, active, cover, noindex = false, structuredData } = Astro.props;
 const pageTitle = title === siteName ? title : `${title} · ${siteName}`;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefined;
 const socialImage = Astro.site ? new URL(cover ?? pathTo(siteProfile.avatar), Astro.site) : undefined;
@@ -24,6 +26,22 @@ const links = [
 ];
 const archivePath = pathTo('posts/');
 const searchPath = pathTo('posts/?focus=search');
+const defaultSchema = Astro.site
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: siteName,
+      description: siteDescription,
+      url: new URL(pathTo(), Astro.site).href,
+      inLanguage: 'zh-CN',
+      author: {
+        '@type': 'Person',
+        name: siteProfile.name,
+        url: siteProfile.githubUrl,
+      },
+    }
+  : undefined;
+const jsonLd = structuredData ?? defaultSchema;
 ---
 
 <!doctype html>
@@ -36,6 +54,14 @@ const searchPath = pathTo('posts/?focus=search');
     <style is:inline>
       html { background-color: var(--bg, #121211); }
     </style>
+    <script is:inline>
+      try {
+        const savedFont = localStorage.getItem('ts2kk-reading-font');
+        if (savedFont === 'sans' || savedFont === 'serif') {
+          document.documentElement.dataset.readingFont = savedFont;
+        }
+      } catch {}
+    </script>
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
@@ -50,16 +76,19 @@ const searchPath = pathTo('posts/?focus=search');
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href={pathTo('favicon.svg')} type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title={siteName} href={pathTo('rss.xml')} />
+    <link rel="sitemap" href={pathTo('sitemap.xml')} />
+    {jsonLd && !noindex && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     <CobaltNavigation isHome={active === 'home'} />
   </head>
   <body>
     <span class="top-anchor" id="top" tabindex="-1"></span>
     <a class="skip-link" href="#main">跳到正文</a>
-    <header class="site-header">
+    <header class="site-header" data-site-header>
       <div class="container header-inner">
         <a class="wordmark" href={pathTo()} aria-label="TS2Kk Blog 首页" aria-current={active === 'home' ? 'page' : undefined}>
+          <span class="wordmark-mark" aria-hidden="true"></span>
           <span class="wordmark-name">TS2Kk</span>
-          <span class="wordmark-edition" aria-hidden="true">REV.02 / BINARY &amp; LINUX</span>
+          <span class="wordmark-edition" aria-hidden="true">REV.03 / BINARY &amp; LINUX</span>
         </a>
         <nav class="site-nav" aria-label="主导航">
           {links.map(({ key, href, label }) => (
@@ -69,9 +98,20 @@ const searchPath = pathTo('posts/?focus=search');
             </a>
           ))}
         </nav>
-        <a class="header-search-hint" href={searchPath} aria-label="搜索文章" aria-keyshortcuts="Control+/ Meta+/" data-site-search>
-          <kbd aria-hidden="true">Ctrl+/</kbd>
-          <span>搜索</span>
+        <a
+          class="header-search-hint"
+          href={searchPath}
+          aria-label="打开命令面板或搜索文章"
+          aria-keyshortcuts="Control+K Meta+K Control+/ Meta+/"
+          data-site-search
+          data-open-command
+        >
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 20 20" fill="none">
+            <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.75" />
+            <path d="M13.5 13.5 17.5 17.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+          </svg>
+          <span>检索</span>
+          <kbd aria-hidden="true" data-cmd-kbd>Ctrl+K</kbd>
         </a>
         <a class="rss-link" href={pathTo('rss.xml')} aria-label="RSS 订阅">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none">
@@ -90,7 +130,7 @@ const searchPath = pathTo('posts/?focus=search');
         <div class="footer-brand">
           <p class="footer-title">© {new Date().getUTCFullYear()} {siteName}</p>
           <p>{siteProfile.bio}</p>
-          <p class="footer-colophon">Astro Static · Cobalt Design</p>
+          <p class="footer-colophon">Astro Static · Cobalt Instrument REV.03</p>
         </div>
         <nav class="footer-directory" aria-labelledby="footer-directory-title">
           <p class="footer-title" id="footer-directory-title">站点目录</p>
@@ -107,36 +147,30 @@ const searchPath = pathTo('posts/?focus=search');
             <li><a href={siteProfile.githubUrl}>GitHub @{siteProfile.githubHandle}</a></li>
             <li><a href={`mailto:${siteProfile.email}`}>Email</a></li>
             <li><a href={pathTo('rss.xml')}>RSS 订阅</a></li>
+            <li><a href={pathTo('sitemap.xml')}>Sitemap</a></li>
             <li><a href="#top"><span aria-hidden="true">↑</span> 回到顶部</a></li>
           </ul>
         </nav>
       </div>
     </footer>
+    <CommandPalette />
   </body>
 </html>
 
 <script>
-  const searchLink = document.querySelector<HTMLAnchorElement>('[data-site-search]');
-
-  function focusArchiveSearch() {
-    const input = document.querySelector<HTMLInputElement>('#article-query');
-    if (!input || input.closest('[hidden]')) return false;
-    input.focus();
-    return true;
+  const isMac = /mac|iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (isMac) {
+    for (const kbd of document.querySelectorAll<HTMLElement>('[data-cmd-kbd]')) {
+      kbd.textContent = '⌘K';
+    }
   }
 
-  searchLink?.addEventListener('click', (event) => {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (focusArchiveSearch()) event.preventDefault();
-  });
-
-  document.addEventListener('keydown', (event) => {
-    if (!searchLink || event.key !== '/' || event.defaultPrevented || event.isComposing || event.repeat) return;
-    if ((!event.ctrlKey && !event.metaKey) || event.altKey || document.querySelector('dialog[open]')) return;
-    const target = event.target;
-    if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"]'))) return;
-
-    event.preventDefault();
-    if (!focusArchiveSearch()) location.assign(searchLink.href);
-  });
+  const header = document.querySelector<HTMLElement>('[data-site-header]');
+  if (header) {
+    const syncScroll = () => {
+      header.toggleAttribute('data-scrolled', window.scrollY > 12);
+    };
+    window.addEventListener('scroll', syncScroll, { passive: true });
+    syncScroll();
+  }
 </script>

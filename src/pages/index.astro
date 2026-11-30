@@ -1,18 +1,28 @@
 ---
 import '@fontsource/barlow-condensed/latin-900.css';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { accessibleDate, formatDate, getPosts, readingMinutes } from '../lib/posts';
+import {
+  accessibleDate,
+  formatDate,
+  formatWordCount,
+  getPosts,
+  getSiteStats,
+  isWipPost,
+  normalizeTag,
+  readingMinutes,
+  wordCount,
+} from '../lib/posts';
 import { pathTo, siteName, siteProfile } from '../lib/site';
 import '../styles/home.css';
 
 const posts = await getPosts();
 const homepagePosts = posts.filter((post) => !post.data.example);
+const stats = getSiteStats(posts);
 const featured = homepagePosts.find((post) => post.data.featured) ?? homepagePosts[0];
-const recent = homepagePosts.filter((post) => post.id !== featured?.id).slice(0, 5);
-const latestDate = homepagePosts[0]?.data.pubDate;
+const recent = homepagePosts.filter((post) => post.id !== featured?.id && !isWipPost(post)).slice(0, 5);
+const latestDate = stats.latestDate;
 const coverSizes = '(max-width: 700px) min(calc(112vw - max(2.24rem, 10.08vw)), 32rem), clamp(472px, 49.56vw, 642px)';
 const coverAvif = [656, 900, 1200].map((width) => `${pathTo(`images/ts2kk-cover-${width}.avif`)} ${width}w`).join(', ');
-const normalizeTag = (tag: string) => tag.normalize('NFKC').trim().toLowerCase();
 const tagHref = (tag: string) => pathTo(`posts/?tag=${encodeURIComponent(tag)}`);
 const taggedPosts = posts.map(({ data }) => new Set(data.tags.map(normalizeTag)));
 const countTaggedPosts = (...tags: string[]) => {
@@ -21,26 +31,53 @@ const countTaggedPosts = (...tags: string[]) => {
 };
 
 const tracks = [
-  { label: 'PWN 二进制利用', href: tagHref('PWN'), count: countTaggedPosts('PWN') },
   {
-    label: '技术与系统原理',
-    href: pathTo(`posts/?category=${encodeURIComponent('技术')}`),
-    count: posts.filter(({ data }) => data.category === '技术').length,
+    code: '0x01',
+    label: 'PWN 二进制利用',
+    sub: 'Stack · Heap · ROP',
+    href: tagHref('PWN'),
+    count: countTaggedPosts('PWN'),
   },
-  { label: 'Reverse 逆向', href: tagHref('Reverse'), count: countTaggedPosts('Reverse') },
-  { label: 'Crypto & Web', href: pathTo('posts/?tag=Crypto&tag=Web'), count: countTaggedPosts('Crypto', 'Web') },
+  {
+    code: '0x02',
+    label: '技术与系统原理',
+    sub: 'ELF · ABI · ptrace',
+    href: pathTo(`posts/?category=${encodeURIComponent('技术')}`),
+    count: stats.techCount,
+  },
+  {
+    code: '0x03',
+    label: 'Reverse 逆向工程',
+    sub: 'VM · Z3 · Obfuscation',
+    href: tagHref('Reverse'),
+    count: countTaggedPosts('Reverse'),
+  },
+  {
+    code: '0x04',
+    label: 'Crypto & Web',
+    sub: 'Cipher · Audit · Exploit',
+    href: pathTo('posts/?tag=Crypto&tag=Web'),
+    count: countTaggedPosts('Crypto', 'Web'),
+  },
 ];
+
+const systemsSeries = homepagePosts.filter((post) => post.data.category === '技术').slice(0, 4);
+const ganwangSeries = homepagePosts
+  .filter((post) => post.data.tags.some((t) => normalizeTag(t) === '赣网杯'))
+  .slice(0, 4);
 ---
 
 <BaseLayout title={siteName} active="home">
   <div class="container publication">
-    <section class="home-cover" aria-labelledby="home-title">
+    <section class="home-cover" aria-labelledby="home-title" data-cover-stage>
       <div class="cover-stage">
+        <span class="cover-corner cover-corner-tl" aria-hidden="true"></span>
+        <span class="cover-corner cover-corner-bl" aria-hidden="true"></span>
         <div class="cover-ink cobalt-shape" aria-hidden="true"></div>
         <div class="cover-foreground">
           <p class="cover-telemetry" lang="en">
             <span class="cover-status"><span class="cover-status-dot" aria-hidden="true"></span>BINARY / LINUX / CTF</span>
-            <span class="cover-archive">ARCHIVE: {homepagePosts.length} ENTRIES</span>
+            <span class="cover-archive">ARCHIVE: {stats.total} ENTRIES<span class="cover-chars"> · {formatWordCount(stats.totalWords)} CHARS</span></span>
           </p>
           <h1 id="home-title" aria-label={siteName}>TS2Kk</h1>
           <picture class="cover-art">
@@ -61,38 +98,66 @@ const tracks = [
           </p>
         </div>
       </div>
-      <a class="cover-enter" href={pathTo('posts/')}>浏览全部文章 <span aria-hidden="true">→</span></a>
+      <div class="cover-actions">
+        <a class="cover-enter cover-enter-primary" href={pathTo('posts/')}>
+          <span>浏览全部文章</span>
+          <span class="cover-arrow" aria-hidden="true">→</span>
+        </a>
+        <button class="cover-enter cover-enter-cmd" type="button" data-open-command aria-label="打开命令面板检索文章">
+          <span>快速检索</span>
+          <kbd data-cmd-kbd>Ctrl+K</kbd>
+        </button>
+      </div>
     </section>
 
     <section class="home-profile" aria-labelledby="profile-name">
-      <img
-        class="profile-avatar"
-        src={pathTo('images/ts2kk-avatar-144.webp')}
-        srcset={`${pathTo('images/ts2kk-avatar-144.webp')} 144w, ${pathTo('images/ts2kk-avatar-216.webp')} 216w`}
-        sizes="clamp(48px, 6vw, 68px)"
-        alt=""
-        width="144"
-        height="144"
-        decoding="async"
-      />
+      <div class="profile-avatar-wrap">
+        <img
+          class="profile-avatar"
+          src={pathTo('images/ts2kk-avatar-144.webp')}
+          srcset={`${pathTo('images/ts2kk-avatar-144.webp')} 144w, ${pathTo('images/ts2kk-avatar-216.webp')} 216w`}
+          sizes="clamp(48px, 6vw, 68px)"
+          alt=""
+          width="144"
+          height="144"
+          decoding="async"
+        />
+      </div>
       <div class="profile-copy">
-        <h2 id="profile-name">{siteProfile.name}</h2>
+        <div class="profile-name-row">
+          <h2 id="profile-name">{siteProfile.name}</h2>
+          <span class="profile-telemetry" lang="en">{stats.techCount} TECH · {stats.writeupCount} WRITE-UPS</span>
+        </div>
         <p>{siteProfile.bio}</p>
-        <a class="profile-chip profile-email" href={`mailto:${siteProfile.email}`}>{siteProfile.email}</a>
+        <div class="profile-contact-row">
+          <a class="profile-chip" href={`mailto:${siteProfile.email}`}>{siteProfile.email}</a>
+          <button
+            class="profile-chip profile-copy-btn"
+            type="button"
+            data-copy-text={siteProfile.email}
+            aria-label={`复制邮箱 ${siteProfile.email}`}
+          >
+            COPY
+          </button>
+        </div>
       </div>
       <nav class="profile-links" aria-label="作者资料">
         <a class="profile-chip" href={siteProfile.githubUrl}>GitHub <span>@{siteProfile.githubHandle}</span></a>
-        <a class="profile-chip" href={pathTo('about/')}>关于我</a>
+        <a class="profile-chip" href={pathTo('about/')}>关于我 <span aria-hidden="true">↗</span></a>
       </nav>
     </section>
 
     <nav class="home-tracks" aria-label="按专题浏览文章">
       <ul role="list">
-        {tracks.map(({ label, href, count }) => (
+        {tracks.map(({ code, label, sub, href, count }) => (
           <li>
             <a href={href} aria-label={`${label}，${count} 篇文章`}>
-              <span>{label}</span>
-              <span class="track-count" aria-hidden="true">{String(count).padStart(2, '0')}</span>
+              <span class="track-top">
+                <span class="track-code" lang="en" aria-hidden="true">{code}</span>
+                <span class="track-count" aria-hidden="true">{String(count).padStart(2, '0')}</span>
+              </span>
+              <span class="track-label">{label}</span>
+              <span class="track-sub" lang="en">{sub}</span>
             </a>
           </li>
         ))}
@@ -102,37 +167,53 @@ const tracks = [
     <section class="publication-index" id="writing" aria-label="博客文章">
       {featured && (
         <article class="lead-article" aria-labelledby="lead-title">
-          <p class="publication-label lead-label"><span lang="en">// FEATURED</span> · {featured.data.category}</p>
+          <div class="lead-header-row">
+            <p class="publication-label lead-label"><span lang="en">// FEATURED</span> · {featured.data.category}</p>
+            <svg class="lead-glyph" width="44" height="22" viewBox="0 0 44 22" fill="none" aria-hidden="true">
+              <path d="M1 21L13 1H43" stroke="currentColor" stroke-width="1" opacity=".45" />
+              <path d="M9 21L21 1" stroke="currentColor" stroke-width="1" opacity=".25" />
+              <rect x="37" y="1" width="6" height="6" fill="currentColor" opacity=".8" />
+            </svg>
+          </div>
           <h2 id="lead-title"><a href={pathTo(`posts/${encodeURIComponent(featured.id)}/`)}>{featured.data.title}</a></h2>
           <p class="lead-description">{featured.data.description}</p>
           <div class="lead-meta">
             <time datetime={featured.data.pubDate.toISOString().slice(0, 10)} aria-label={accessibleDate(featured.data.pubDate)}>{formatDate(featured.data.pubDate)}</time>
             <span aria-hidden="true">/</span>
-            <span>{readingMinutes(featured.body)} 分钟阅读</span>
+            <span>{formatWordCount(wordCount(featured.body))} 字 · {readingMinutes(featured.body)} 分钟阅读</span>
+          </div>
+          <div class="lead-footer">
             {featured.data.tags.length > 0 && (
               <ul class="lead-tags" role="list" aria-label="精选文章标签">
-                {featured.data.tags.slice(0, 3).map((tag) => <li><a href={tagHref(tag)}>#{tag}</a></li>)}
+                {featured.data.tags.slice(0, 4).map((tag) => <li><a href={tagHref(tag)}>#{tag}</a></li>)}
               </ul>
             )}
+            <a class="lead-read-more" href={pathTo(`posts/${encodeURIComponent(featured.id)}/`)}>
+              阅读全文 <span aria-hidden="true">→</span>
+            </a>
           </div>
         </article>
       )}
 
       <div class="publication-feed">
         <div class="feed-heading">
-          <h2 class="publication-label">最近文章</h2>
-          <a href={pathTo('posts/')}>全部文章</a>
+          <h2 class="publication-label"><span lang="en">// RECENT</span> · 最近文章</h2>
+          <a href={pathTo('posts/')}>全部 {stats.total} 篇 →</a>
         </div>
         {recent.length > 0 ? (
           <ul class="feed-list" role="list">
-            {recent.map((post) => (
+            {recent.map((post, idx) => (
               <li>
                 <a class="feed-entry blue-hover" href={pathTo(`posts/${encodeURIComponent(post.id)}/`)}>
-                  <h3>{post.data.title}</h3>
-                  <span class="feed-meta">
-                    <span class="feed-category">{post.data.category}</span>
-                    <time datetime={post.data.pubDate.toISOString().slice(0, 10)} aria-label={accessibleDate(post.data.pubDate)}>{formatDate(post.data.pubDate)}</time>
-                  </span>
+                  <span class="feed-index" aria-hidden="true">{String(idx + 1).padStart(2, '0')}</span>
+                  <div class="feed-main">
+                    <h3>{post.data.title}</h3>
+                    <span class="feed-meta">
+                      <span class:list={['feed-category', { 'is-tech': post.data.category === '技术' }]}>{post.data.category}</span>
+                      <time datetime={post.data.pubDate.toISOString().slice(0, 10)} aria-label={accessibleDate(post.data.pubDate)}>{formatDate(post.data.pubDate)}</time>
+                      <span class="feed-minutes">{readingMinutes(post.body)} min</span>
+                    </span>
+                  </div>
                 </a>
               </li>
             ))}
@@ -142,5 +223,105 @@ const tracks = [
         )}
       </div>
     </section>
+
+    <section class="home-series" aria-labelledby="series-heading">
+      <div class="series-header">
+        <h2 id="series-heading" class="publication-label"><span lang="en">// SERIES</span> · 精选专题脉络</h2>
+        <p class="series-subtitle">从 Linux 底层机制到高强度 CTF 实录，按专题脉络系统阅读。</p>
+      </div>
+      <div class="series-grid">
+        <div class="series-card">
+          <div class="series-card-head">
+            <span class="series-tag" lang="en">SERIES 01 // SYSTEMS &amp; ABI</span>
+            <a class="series-all" href={pathTo(`posts/?category=${encodeURIComponent('技术')}`)}>查看全部 →</a>
+          </div>
+          <h3>Linux 底层与二进制工具开发</h3>
+          <p class="series-desc">围绕 x86_64 Linux 可执行文件、内存对齐、I/O 模型与 ptrace 调试器实现的系统笔记。</p>
+          <ol class="series-list" role="list">
+            {systemsSeries.map((post, i) => (
+              <li>
+                <a href={pathTo(`posts/${encodeURIComponent(post.id)}/`)}>
+                  <span class="series-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                  <span class="series-post-title">{post.data.title}</span>
+                  <span class="series-post-meta">{readingMinutes(post.body)}m</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div class="series-card">
+          <div class="series-card-head">
+            <span class="series-tag" lang="en">SERIES 02 // CTF WRITE-UPS</span>
+            <a class="series-all" href={tagHref('赣网杯')}>查看全部 →</a>
+          </div>
+          <h3>神舟 2026 · 赣网杯全方向复盘</h3>
+          <p class="series-desc">涵盖字节码 VM 逆向、二进制漏洞利用、密码学与 Web 题目的完整分析与验证过程。</p>
+          <ol class="series-list" role="list">
+            {ganwangSeries.map((post, i) => (
+              <li>
+                <a href={pathTo(`posts/${encodeURIComponent(post.id)}/`)}>
+                  <span class="series-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                  <span class="series-post-title">{post.data.title}</span>
+                  <span class="series-post-meta">{readingMinutes(post.body)}m</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
   </div>
 </BaseLayout>
+
+<script>
+  // Pointer-tracked subtle depth on the hero sculpture (fine pointer + motion allowed)
+  const stage = document.querySelector<HTMLElement>('[data-cover-stage]');
+  const motionOk = matchMedia('(prefers-reduced-motion: no-preference) and (pointer: fine)');
+
+  if (stage && motionOk.matches) {
+    let raf = 0;
+    let targetX = 0;
+    let targetY = 0;
+
+    const apply = () => {
+      raf = 0;
+      stage.style.setProperty('--mx', targetX.toFixed(3));
+      stage.style.setProperty('--my', targetY.toFixed(3));
+    };
+
+    stage.addEventListener('pointermove', (event) => {
+      const rect = stage.getBoundingClientRect();
+      targetX = ((event.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * 2;
+      targetY = ((event.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * 2;
+      if (!raf) raf = requestAnimationFrame(apply);
+    }, { passive: true });
+
+    stage.addEventListener('pointerleave', () => {
+      targetX = 0;
+      targetY = 0;
+      if (!raf) raf = requestAnimationFrame(apply);
+    });
+  }
+
+  // One-click email copy
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-copy-text]')) {
+    let timer = 0;
+    btn.addEventListener('click', async () => {
+      const text = btn.dataset.copyText ?? '';
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = 'COPIED ✓';
+        btn.dataset.copied = 'true';
+      } catch {
+        btn.textContent = 'ERR';
+      }
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        btn.textContent = 'COPY';
+        delete btn.dataset.copied;
+      }, 1500);
+    });
+  }
+</script>

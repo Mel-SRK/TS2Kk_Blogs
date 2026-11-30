@@ -553,6 +553,25 @@ a.reading-category:hover {
   height: auto;
 }
 
+.reading-prose .table-scroll {
+  max-width: 100%;
+  margin-block: 1.5em;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.reading-prose .table-scroll table {
+  display: table;
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+}
+
+.reading-prose .table-scroll :is(td, th) {
+  border-color: color-mix(in srgb, var(--border) 85%, transparent);
+}
+
 .reading-prose table {
   display: block;
   max-width: 100%;
@@ -561,9 +580,11 @@ a.reading-category:hover {
 }
 
 .reading-prose :is(td, th) {
-  padding: .5em .75em;
+  padding: .6em .85em;
   border: 1px solid var(--border);
   text-align: start;
+  font-size: .92em;
+  line-height: 1.65;
 }
 
 .reading-prose hr {

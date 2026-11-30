@@ -2,8 +2,18 @@
 import { render, type CollectionEntry } from 'astro:content';
 import type { GetStaticPaths } from 'astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { accessibleDate, formatDate, getCover, getPosts, getRelatedPosts, readingMinutes } from '../../lib/posts';
-import { pathTo } from '../../lib/site';
+import {
+  accessibleDate,
+  formatDate,
+  formatWordCount,
+  getCover,
+  getPosts,
+  getRelatedPosts,
+  isWipPost,
+  readingMinutes,
+  wordCount,
+} from '../../lib/posts';
+import { pathTo, siteName, siteProfile } from '../../lib/site';
 import '../../styles/reading.css';
 import '../../styles/article.css';
 
@@ -28,31 +38,72 @@ const { title, description, pubDate, category, tags, cover } = post.data;
 const { Content, headings } = await render(post);
 const photo = getCover(cover);
 const contents = headings.filter(({ depth }) => depth === 2 || depth === 3);
+const wip = isWipPost(post);
+const words = wordCount(post.body);
+const minutes = readingMinutes(post.body);
 const adjacent = [
   { label: '较新的文章', post: newer, rel: 'prev' },
   { label: '较早的文章', post: older, rel: 'next' },
 ];
+
+const postUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const blogPostingSchema = Astro.site
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: title,
+      description,
+      datePublished: pubDate.toISOString().slice(0, 10),
+      inLanguage: 'zh-CN',
+      articleSection: category,
+      keywords: tags.join(', '),
+      url: postUrl,
+      image: new URL(photo.src, Astro.site).href,
+      author: {
+        '@type': 'Person',
+        name: siteProfile.name,
+        url: siteProfile.githubUrl,
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: siteName,
+      },
+    }
+  : undefined;
 ---
 
-<BaseLayout {title} {description} cover={photo.src} active="posts">
+<BaseLayout {title} {description} cover={photo.src} active="posts" structuredData={blogPostingSchema}>
   <article class="container reading-page article-page" data-article-reader>
     <div class="reading-progress" aria-hidden="true" hidden data-reading-progress></div>
     <header class="reading-heading article-heading">
       <div class="article-actions">
-        <a class="article-back" href={pathTo('posts/')} data-article-back>返回文章列表</a>
+        <a class="article-back" href={pathTo('posts/')} data-article-back>← 返回文章列表</a>
         {related.length > 0 && <a class="article-jump" href="#related-posts">相关文章</a>}
         <a class="article-jump article-top-link" href="#top"><span aria-hidden="true">↑</span> 回到顶部</a>
+        <button class="article-font-toggle" type="button" data-font-toggle aria-label="切换正文阅读字体">
+          <span class="font-toggle-icon" aria-hidden="true">Aa</span>
+          <span data-font-label>衬线体</span>
+        </button>
       </div>
       <h1>{title}</h1>
       <p>{description}</p>
       <div class="reading-meta">
         <time datetime={pubDate.toISOString().slice(0, 10)} aria-label={accessibleDate(pubDate)}>{formatDate(pubDate)}</time>
         <span aria-hidden="true">·</span>
-        <a class="reading-category" href={`${pathTo('posts/')}?category=${encodeURIComponent(category)}`}>{category}</a>
+        <a class:list={['reading-category', { 'is-tech': category === '技术' }]} href={`${pathTo('posts/')}?category=${encodeURIComponent(category)}`}>{category}</a>
         <span aria-hidden="true">·</span>
-        <span>{readingMinutes(post.body)} 分钟阅读</span>
+        <span class="reading-meta-mono">约 {formatWordCount(words)} 字</span>
+        <span aria-hidden="true">·</span>
+        <span>{minutes} 分钟阅读</span>
       </div>
     </header>
+
+    {wip && (
+      <aside class="article-wip-banner" role="note" aria-label="文章状态提示">
+        <span class="article-wip-badge" lang="en">STATUS // WIP</span>
+        <p>这篇笔记仍在整理与补充中，部分推导细节或脚本将在后续更新。</p>
+      </aside>
+    )}
 
     {post.data.featured && cover !== 'desk' && (
       <img
@@ -132,10 +183,13 @@ const adjacent = [
     <p class="reading-visually-hidden" role="status" data-article-status></p>
     <dialog class="image-lightbox" aria-labelledby="image-lightbox-title" data-image-lightbox>
       <div class="image-lightbox-inner">
-        <h2 class="reading-visually-hidden" id="image-lightbox-title">正文图片预览</h2>
-        <form method="dialog">
-          <button type="submit" class="image-lightbox-close" autofocus>关闭 <span aria-hidden="true">×</span></button>
-        </form>
+        <div class="image-lightbox-bar">
+          <h2 class="reading-visually-hidden" id="image-lightbox-title">正文图片预览</h2>
+          <p class="image-lightbox-caption" data-lightbox-caption></p>
+          <form method="dialog">
+            <button type="submit" class="image-lightbox-close" autofocus>关闭 <span aria-hidden="true">×</span></button>
+          </form>
+        </div>
         <div class="image-lightbox-content" data-lightbox-content></div>
       </div>
     </dialog>

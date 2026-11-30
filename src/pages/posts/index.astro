@@ -1,14 +1,33 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { accessibleDate, formatDate, getPosts, readingMinutes } from '../../lib/posts';
+import {
+  accessibleDate,
+  formatDate,
+  getDisplayTags,
+  getPosts,
+  getSiteStats,
+  isWipPost,
+  normalizeTag,
+  readingMinutes,
+} from '../../lib/posts';
 import { pathTo } from '../../lib/site';
 import '../../styles/reading.css';
 
 const posts = await getPosts();
+const stats = getSiteStats(posts);
 const categories = [...new Set(posts.map(({ data }) => data.category))].sort((a, b) =>
   a.localeCompare(b, 'zh-CN'),
 );
+const categoryCounts = new Map(
+  categories.map((cat) => [cat, posts.filter(({ data }) => data.category === cat).length]),
+);
 const topics = ['PWN', 'Reverse', 'Linux', 'Crypto', 'Web'];
+const topicCounts = new Map(
+  topics.map((topic) => {
+    const key = normalizeTag(topic);
+    return [topic, posts.filter(({ data }) => data.tags.some((t) => normalizeTag(t) === key)).length];
+  }),
+);
 const postsByYear = new Map<number, typeof posts>();
 
 for (const post of posts) {
@@ -19,9 +38,12 @@ for (const post of posts) {
 }
 ---
 
-<BaseLayout title="文章归档" description="按主题查找 TS2Kk 的技术笔记、学习记录和随笔。" active="posts">
+<BaseLayout title="文章归档" description="按主题查找 TS2Kk 的技术笔记、学习记录和 CTF 题解。" active="posts">
   <div class="container reading-page archive-page">
-    <header class="reading-heading">
+    <header class="reading-heading archive-heading">
+      <p class="archive-kicker" lang="en">
+        INDEX // {stats.total} ENTRIES · {categories.length} CATEGORIES · {stats.tagCount} TAGS
+      </p>
       <h1>文章归档</h1>
     </header>
 
@@ -40,19 +62,41 @@ for (const post of posts) {
             </search>
             <div class="archive-categories" aria-label="按分类筛选" role="group" data-archive-categories>
               <span class="archive-ink" aria-hidden="true" data-archive-ink></span>
-              <button type="button" data-category="" aria-pressed="true">全部</button>
+              <button type="button" data-category="" aria-pressed="true">
+                全部 <span class="archive-btn-count">{posts.length}</span>
+              </button>
               {categories.map((category) => (
-                <button type="button" data-category={category} aria-pressed="false">{category}</button>
+                <button type="button" data-category={category} aria-pressed="false">
+                  {category} <span class="archive-btn-count">{categoryCounts.get(category) ?? 0}</span>
+                </button>
               ))}
             </div>
-            <div class="archive-topics" role="group" aria-label="按主题筛选" data-archive-topics>
-              {topics.map((topic) => (
-                <button class="archive-topic" type="button" data-tag={topic} aria-pressed="false">#{topic}</button>
-              ))}
-              <span class="archive-extra-topics" data-archive-extra-topics></span>
-              <template data-archive-topic-template>
-                <button class="archive-topic" type="button" aria-pressed="true"></button>
-              </template>
+            <div class="archive-subbar">
+              <div class="archive-topics" role="group" aria-label="按主题筛选" data-archive-topics>
+                {topics.map((topic) => (
+                  <button class="archive-topic" type="button" data-tag={topic} aria-pressed="false">
+                    #{topic} <span class="archive-topic-count">{topicCounts.get(topic) ?? 0}</span>
+                  </button>
+                ))}
+                <span class="archive-extra-topics" data-archive-extra-topics></span>
+                <template data-archive-topic-template>
+                  <button class="archive-topic" type="button" aria-pressed="true"></button>
+                </template>
+              </div>
+              <div class="archive-tools">
+                <button
+                  class="archive-sort"
+                  type="button"
+                  data-archive-sort
+                  data-order="desc"
+                  aria-label="切换文章排序方式"
+                >
+                  最新优先 ↓
+                </button>
+                <button class="archive-inline-reset" type="button" data-archive-inline-reset hidden>
+                  重置筛选
+                </button>
+              </div>
             </div>
           </div>
 
@@ -60,38 +104,62 @@ for (const post of posts) {
           <p class="archive-count" aria-live="polite" aria-atomic="true" data-archive-status>
             共 {posts.length} 篇文章
           </p>
-          {[...postsByYear].map(([year, entries]) => (
-            <section class="archive-year" aria-labelledby={`archive-year-${year}`} data-archive-year>
-              <h2 class="archive-year-divider" id={`archive-year-${year}`}>{year}</h2>
-              <ul class="archive-list" role="list">
-                {entries.map((post) => {
-                  const { title, description, pubDate, category, tags } = post.data;
 
-                  return (
-                    <li data-post data-post-category={category} data-post-tags={JSON.stringify(tags)} data-post-search={[title, description, category, ...tags].join(' ')}>
-                      <article class="archive-entry blue-hover">
-                        <time class="archive-date" datetime={pubDate.toISOString().slice(0, 10)} aria-label={accessibleDate(pubDate)}>{formatDate(pubDate)}</time>
-                        <div class="archive-summary">
-                          <h3>
-                            <a href={pathTo(`posts/${encodeURIComponent(post.id)}/`)}>{title}</a>
-                            {tags.includes('待写') && <span class="archive-wip" title="未完成">WIP<span class="reading-visually-hidden">（未完成）</span></span>}
-                          </h3>
-                          <p>{description}</p>
-                        </div>
-                        <div class="archive-details">
-                          <span class="reading-category">{category}</span>
-                          <span>{readingMinutes(post.body)} 分钟阅读</span>
-                        </div>
-                      </article>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
+          <div class="archive-years" data-archive-years>
+            {[...postsByYear].map(([year, entries]) => (
+              <section class="archive-year" aria-labelledby={`archive-year-${year}`} data-archive-year data-year={year}>
+                <h2 class="archive-year-divider" id={`archive-year-${year}`}>
+                  <span>{year}</span>
+                  <span class="archive-year-count" data-year-count>{entries.length}</span>
+                </h2>
+                <ul class="archive-list" role="list" data-year-list>
+                  {entries.map((post) => {
+                    const { title, description, pubDate, category, tags } = post.data;
+                    const displayTags = getDisplayTags(tags, 3);
+                    const wip = isWipPost(post);
+
+                    return (
+                      <li
+                        data-post
+                        data-post-date={pubDate.getTime()}
+                        data-post-category={category}
+                        data-post-tags={JSON.stringify(tags)}
+                        data-post-search={[title, description, category, ...tags].join(' ')}
+                      >
+                        <article class="archive-entry blue-hover">
+                          <time class="archive-date" datetime={pubDate.toISOString().slice(0, 10)} aria-label={accessibleDate(pubDate)}>
+                            {formatDate(pubDate)}
+                          </time>
+                          <div class="archive-summary">
+                            <h3>
+                              <a href={pathTo(`posts/${encodeURIComponent(post.id)}/`)} data-highlight-title={title}>{title}</a>
+                              {wip && <span class="archive-wip" title="未完成">WIP<span class="reading-visually-hidden">（未完成）</span></span>}
+                            </h3>
+                            <p data-highlight-desc={description}>{description}</p>
+                            {displayTags.length > 0 && (
+                              <div class="archive-row-tags" aria-label="文章标签">
+                                {displayTags.map((tag) => (
+                                  <button type="button" class="archive-row-tag" data-quick-tag={tag}>#{tag}</button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                          <div class="archive-details">
+                            <span class:list={['reading-category', { 'is-tech': category === '技术' }]}>{category}</span>
+                            <span class="archive-read-time">{readingMinutes(post.body)} 分钟阅读</span>
+                          </div>
+                        </article>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </div>
+
           <div class="archive-empty" data-archive-empty hidden>
             <p>没有找到匹配的文章。</p>
-            <button class="reading-button" type="button" data-archive-reset>清除筛选</button>
+            <button class="reading-button" type="button" data-archive-reset>清除全部筛选</button>
           </div>
         </>
       ) : (
@@ -103,15 +171,22 @@ for (const post of posts) {
 
 <style>
   .archive-page {
-    padding-block-start: clamp(1.6rem, 4vw, 3rem);
+    padding-block-start: clamp(1.8rem, 4.5vw, 3.2rem);
   }
 
   .archive-page .reading-heading {
-    margin-block-end: clamp(1.15rem, 3vw, 2rem);
+    margin-block-end: clamp(1.25rem, 3vw, 2.1rem);
+  }
+
+  .archive-kicker {
+    margin: 0 0 .5rem;
+    color: var(--blue-light);
+    font: 600 .75rem/1.3 var(--font-mono);
+    letter-spacing: .07em;
   }
 
   .archive-page .reading-heading h1 {
-    font-size: clamp(2rem, 4vw, 3.35rem);
+    font-size: clamp(2.1rem, 4.2vw, 3.45rem);
   }
 
   .archive-search input {
@@ -141,7 +216,7 @@ for (const post of posts) {
     padding-inline: .3rem;
     border: 1px solid var(--strong-border);
     background: var(--elevated);
-    font-size: .75rem;
+    font-size: .72rem;
     pointer-events: none;
   }
 
@@ -161,7 +236,8 @@ for (const post of posts) {
   }
 
   .archive-search-kbd[hidden],
-  .archive-search-clear[hidden] {
+  .archive-search-clear[hidden],
+  .archive-inline-reset[hidden] {
     display: none;
   }
 
@@ -175,11 +251,30 @@ for (const post of posts) {
     }
   }
 
-  .archive-topics {
+  .archive-btn-count {
+    margin-inline-start: .28rem;
+    color: var(--dim);
+    font: 500 .72rem/1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .archive-categories button[aria-pressed="true"] .archive-btn-count {
+    color: var(--accent);
+  }
+
+  .archive-subbar {
     display: flex;
     flex: 0 0 100%;
     flex-wrap: wrap;
-    gap: .45rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: .55rem 1rem;
+  }
+
+  .archive-topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
   }
 
   .archive-extra-topics {
@@ -187,9 +282,12 @@ for (const post of posts) {
   }
 
   .archive-topic {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
     min-height: 2rem;
     max-width: 100%;
-    padding: .3rem .55rem;
+    padding: .28rem .58rem;
     border: 1px solid var(--strong-border);
     background: var(--surface);
     color: var(--muted);
@@ -198,10 +296,48 @@ for (const post of posts) {
     cursor: pointer;
   }
 
+  .archive-topic-count {
+    color: var(--dim);
+    font-size: .68rem;
+  }
+
   .archive-topic:is(:hover, :focus-visible, [aria-pressed="true"]) {
     border-color: var(--blue-light);
     background: var(--blue-wash);
     color: var(--accent);
+  }
+
+  .archive-topic[aria-pressed="true"] .archive-topic-count {
+    color: var(--text);
+  }
+
+  .archive-tools {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+  }
+
+  .archive-sort,
+  .archive-inline-reset {
+    min-height: 2rem;
+    padding: .28rem .6rem;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+    font: 500 .74rem/1.35 var(--font-mono);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .archive-sort:is(:hover, :focus-visible),
+  .archive-inline-reset:is(:hover, :focus-visible) {
+    border-color: var(--blue-light);
+    color: var(--accent);
+  }
+
+  .archive-inline-reset {
+    border-color: color-mix(in srgb, var(--warn) 42%, var(--border));
+    color: var(--warn);
   }
 
   @media (forced-colors: active) {
@@ -218,18 +354,26 @@ for (const post of posts) {
   }
 
   .archive-year:not([hidden]) ~ .archive-year {
-    margin-block-start: 1.5rem;
+    margin-block-start: 1.75rem;
   }
 
   .archive-year-divider {
     display: flex;
     align-items: center;
-    gap: .75rem;
+    gap: .65rem;
     margin: 0;
-    padding-block: .4rem .2rem;
+    padding-block: .4rem .25rem;
     color: var(--accent);
-    font: 600 .85rem/1.5 var(--font-mono);
+    font: 650 .86rem/1.5 var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+
+  .archive-year-count {
+    padding: .05rem .35rem;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--dim);
+    font-size: .7rem;
   }
 
   .archive-year-divider::after {
@@ -271,7 +415,7 @@ for (const post of posts) {
 
   .archive-summary h3 {
     margin: 0 0 .45rem;
-    font: 700 clamp(1.18rem, 2.3vw, 1.6rem)/1.5 var(--font-display);
+    font: 700 clamp(1.16rem, 2.2vw, 1.54rem)/1.45 var(--font-display);
     overflow-wrap: anywhere;
     text-wrap: pretty;
   }
@@ -294,10 +438,50 @@ for (const post of posts) {
     text-underline-offset: .22em;
   }
 
+  .archive-row-tags {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    margin-block-start: .65rem;
+  }
+
+  .archive-row-tag {
+    padding: .12rem .4rem;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    color: var(--dim);
+    font: 500 .7rem/1.35 var(--font-mono);
+    cursor: pointer;
+  }
+
+  .archive-row-tag:is(:hover, :focus-visible) {
+    border-color: var(--blue-light);
+    background: var(--blue-wash);
+    color: var(--accent);
+  }
+
+  .archive-read-time {
+    font-family: var(--font-mono);
+    font-size: .76rem;
+    color: var(--dim);
+  }
+
+  .reading-category.is-tech {
+    color: var(--cyan-accent);
+  }
+
+  .archive-summary :global(mark) {
+    padding: 0 .1em;
+    background: color-mix(in srgb, var(--blue-bright) 48%, transparent);
+    color: #fff;
+  }
+
   .archive-wip {
     display: inline-block;
     margin-inline-start: .5rem;
-    padding: .12rem .3rem;
+    padding: .12rem .32rem;
     border: 1px solid color-mix(in srgb, var(--warn) 48%, var(--border));
     color: var(--warn);
     font: 600 .68rem/1.25 var(--font-mono);
@@ -315,6 +499,9 @@ for (const post of posts) {
   const clear = archive?.querySelector<HTMLButtonElement>('[data-archive-clear]');
   const buttons = [...(archive?.querySelectorAll<HTMLButtonElement>('[data-category]') ?? [])];
   const reset = archive?.querySelector('[data-archive-reset]');
+  const inlineReset = archive?.querySelector<HTMLButtonElement>('[data-archive-inline-reset]');
+  const sortBtn = archive?.querySelector<HTMLButtonElement>('[data-archive-sort]');
+  const yearsWrap = archive?.querySelector<HTMLElement>('[data-archive-years]');
   const categoryGroup = archive?.querySelector<HTMLElement>('[data-archive-categories]');
   const ink = categoryGroup?.querySelector<HTMLElement>('[data-archive-ink]');
   const topicGroup = archive?.querySelector<HTMLElement>('[data-archive-topics]');
@@ -323,8 +510,10 @@ for (const post of posts) {
   const topicTemplate = topicGroup?.querySelector<HTMLTemplateElement>('[data-archive-topic-template]');
   const topicButtonTemplate = topicTemplate?.content.querySelector('button');
 
-  if (archive && controls && input && status && empty && keyHint && clear && topicGroup && extraTopics && topicButtonTemplate) {
+  if (archive && controls && input && status && empty && keyHint && clear && topicGroup && extraTopics && topicButtonTemplate && yearsWrap) {
+    const yearsContainer = yearsWrap;
     let category = '';
+    let sortOrder: 'desc' | 'asc' = 'desc';
     const selectedTags = new Map<string, string>();
     let inkAnimation: Animation | undefined;
     let rowAnimations: Animation[] = [];
@@ -336,17 +525,67 @@ for (const post of posts) {
       return value.normalize('NFKC').trim().toLowerCase();
     }
 
+    function applyHighlight(el: HTMLElement | null, raw: string, terms: string[]) {
+      if (!el) return;
+      el.replaceChildren();
+      if (!terms.length) {
+        el.textContent = raw;
+        return;
+      }
+      const escaped = terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')).filter(Boolean);
+      if (!escaped.length) {
+        el.textContent = raw;
+        return;
+      }
+      const parts = raw.split(new RegExp(`(${escaped.join('|')})`, 'giu'));
+      for (let i = 0; i < parts.length; i += 1) {
+        const part = parts[i];
+        if (!part) continue;
+        if (i % 2 === 1) {
+          const mark = document.createElement('mark');
+          mark.textContent = part;
+          el.append(mark);
+        } else {
+          el.append(document.createTextNode(part));
+        }
+      }
+    }
+
     const fixedTopics = new Map(topicButtons.map((button) => [normalize(button.dataset.tag ?? ''), button]));
     const extraTopicButtons = new Map<string, HTMLButtonElement>();
     const years = Array.from(archive.querySelectorAll<HTMLElement>('[data-archive-year]'), (element) => ({
       element,
+      year: Number(element.dataset.year ?? 0),
+      countEl: element.querySelector<HTMLElement>('[data-year-count]'),
+      listEl: element.querySelector<HTMLUListElement>('[data-year-list]'),
       posts: Array.from(element.querySelectorAll<HTMLElement>('[data-post]'), (post) => ({
         element: post,
+        date: Number(post.dataset.postDate ?? 0),
         search: normalize(post.dataset.postSearch ?? ''),
         category: post.dataset.postCategory,
         tags: (JSON.parse(post.dataset.postTags ?? '[]') as string[]).map(normalize),
+        titleEl: post.querySelector<HTMLElement>('[data-highlight-title]'),
+        titleRaw: post.querySelector<HTMLElement>('[data-highlight-title]')?.dataset.highlightTitle ?? '',
+        descEl: post.querySelector<HTMLElement>('[data-highlight-desc]'),
+        descRaw: post.querySelector<HTMLElement>('[data-highlight-desc]')?.dataset.highlightDesc ?? '',
       })),
     }));
+
+    function applySort() {
+      const dir = sortOrder === 'asc' ? 1 : -1;
+      years.sort((a, b) => (a.year - b.year) * dir);
+      for (const year of years) {
+        yearsContainer.append(year.element);
+        year.posts.sort((a, b) => (a.date - b.date) * dir);
+        if (year.listEl) {
+          for (const post of year.posts) year.listEl.append(post.element);
+        }
+      }
+      if (sortBtn) {
+        sortBtn.dataset.order = sortOrder;
+        sortBtn.textContent = sortOrder === 'asc' ? '最早优先 ↑' : '最新优先 ↓';
+      }
+    }
 
     function positionInk(animate = false) {
       const active = buttons.find((button) => button.getAttribute('aria-pressed') === 'true');
@@ -416,7 +655,7 @@ for (const post of posts) {
       rowAnimations = [];
 
       for (const year of years) {
-        let yearHasResults = false;
+        let yearVisible = 0;
 
         for (const post of year.posts) {
           const matchingCategory = !category || category === post.category;
@@ -425,13 +664,20 @@ for (const post of posts) {
           post.element.hidden = !matches;
           if (!matches) continue;
 
-          yearHasResults = true;
+          applyHighlight(post.titleEl, post.titleRaw, terms);
+          applyHighlight(post.descEl, post.descRaw, terms);
+
+          yearVisible += 1;
           visibleCount += 1;
           if (animate && visible.length < 6) visible.push(post.element);
         }
 
-        year.element.hidden = !yearHasResults;
+        year.element.hidden = yearVisible === 0;
+        if (year.countEl) year.countEl.textContent = String(yearVisible);
       }
+
+      const hasActiveFilters = Boolean(category || selectedTags.size > 0 || input.value.trim());
+      if (inlineReset) inlineReset.hidden = !hasActiveFilters;
 
       const count = `共 ${visibleCount} 篇文章`;
       if (status.textContent?.trim() !== count) status.textContent = count;
@@ -460,6 +706,9 @@ for (const post of posts) {
         if (tag) selectedTags.set(tag, fixedTopics.get(tag)?.dataset.tag ?? label.trim());
       }
 
+      sortOrder = params.get('sort') === 'asc' ? 'asc' : 'desc';
+      applySort();
+
       input.value = params.get('q') ?? '';
       updateTags();
       updateResults();
@@ -481,6 +730,9 @@ for (const post of posts) {
       if (category) url.searchParams.set('category', category);
       else url.searchParams.delete('category');
 
+      if (sortOrder === 'asc') url.searchParams.set('sort', 'asc');
+      else url.searchParams.delete('sort');
+
       url.searchParams.delete('tag');
       for (const tag of selectedTags.values()) url.searchParams.append('tag', tag);
 
@@ -491,6 +743,15 @@ for (const post of posts) {
     const clearSearch = () => {
       input.value = '';
       saveFilters();
+      input.focus();
+    };
+
+    const resetAll = () => {
+      selectCategory('', true);
+      selectedTags.clear();
+      input.value = '';
+      updateTags();
+      saveFilters(true);
       input.focus();
     };
 
@@ -515,23 +776,35 @@ for (const post of posts) {
       });
     }
 
-    topicGroup.addEventListener('click', (event) => {
-      if (!(event.target instanceof HTMLButtonElement) || !event.target.dataset.tag) return;
-      const label = event.target.dataset.tag;
+    const toggleTag = (label: string) => {
       const tag = normalize(label);
-      if (!selectedTags.delete(tag)) selectedTags.set(tag, label);
+      if (!selectedTags.delete(tag)) selectedTags.set(tag, fixedTopics.get(tag)?.dataset.tag ?? label);
       updateTags();
+      saveFilters(true);
+    };
+
+    topicGroup.addEventListener('click', (event) => {
+      const btn = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-tag]') : null;
+      if (!btn?.dataset.tag) return;
+      toggleTag(btn.dataset.tag);
+    });
+
+    archive.addEventListener('click', (event) => {
+      const quickTag = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-quick-tag]') : null;
+      if (!quickTag?.dataset.quickTag) return;
+      event.preventDefault();
+      event.stopPropagation();
+      toggleTag(quickTag.dataset.quickTag);
+    });
+
+    sortBtn?.addEventListener('click', () => {
+      sortOrder = sortOrder === 'desc' ? 'asc' : 'desc';
+      applySort();
       saveFilters(true);
     });
 
-    reset?.addEventListener('click', () => {
-      selectCategory('', true);
-      selectedTags.clear();
-      input.value = '';
-      updateTags();
-      saveFilters(true);
-      input.focus();
-    });
+    reset?.addEventListener('click', resetAll);
+    inlineReset?.addEventListener('click', resetAll);
 
     window.addEventListener('popstate', readFilters);
     controls.hidden = false;

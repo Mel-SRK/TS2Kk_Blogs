@@ -1,0 +1,775 @@
+---
+import { pathTo } from '../lib/site';
+
+const indexUrl = pathTo('search-index.json');
+const routes = {
+  home: pathTo(),
+  archive: pathTo('posts/'),
+  tech: pathTo(`posts/?category=${encodeURIComponent('技术')}`),
+  writeups: pathTo('posts/?category=Write-ups'),
+  about: pathTo('about/'),
+  rss: pathTo('rss.xml'),
+};
+---
+
+<dialog
+  class="cmd-dialog"
+  id="command-palette"
+  aria-labelledby="cmd-title"
+  data-command-palette
+  data-index-url={indexUrl}
+  data-routes={JSON.stringify(routes)}
+>
+  <div class="cmd-panel">
+    <h2 class="cmd-sr-only" id="cmd-title">全局搜索与快捷命令</h2>
+    <div class="cmd-header">
+      <span class="cmd-prompt" aria-hidden="true">&gt;_</span>
+      <input
+        class="cmd-input"
+        type="search"
+        placeholder="搜索文章、标签、章节标题或输入命令..."
+        autocomplete="off"
+        spellcheck="false"
+        aria-label="搜索文章或执行快捷命令"
+        aria-controls="cmd-listbox"
+        aria-autocomplete="list"
+        data-cmd-input
+      />
+      <button class="cmd-clear" type="button" aria-label="清除输入" data-cmd-clear hidden>×</button>
+      <button class="cmd-esc" type="button" aria-label="关闭命令面板" data-cmd-close>ESC</button>
+    </div>
+
+    <div class="cmd-body" data-cmd-body>
+      <div class="cmd-status-bar">
+        <span data-cmd-status>QUICK NAV &amp; ARCHIVE</span>
+        <span class="cmd-hint-keys" aria-hidden="true">
+          <kbd>↑</kbd><kbd>↓</kbd> 选择 · <kbd>↵</kbd> 打开
+        </span>
+      </div>
+      <div class="cmd-listbox" id="cmd-listbox" role="listbox" aria-label="搜索结果与快捷操作" data-cmd-list></div>
+      <p class="cmd-empty" data-cmd-empty hidden>没有找到匹配的文章或命令，试试更简短的关键词。</p>
+    </div>
+
+    <footer class="cmd-footer" aria-hidden="true">
+      <span class="cmd-footer-brand">TS2Kk // COMMAND INDEX</span>
+      <span class="cmd-footer-meta">0x293DC9 · STATIC SEARCH</span>
+    </footer>
+  </div>
+</dialog>
+
+<style is:global>
+  .cmd-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .cmd-dialog {
+    width: min(41rem, calc(100vw - 1.5rem));
+    max-width: none;
+    max-height: min(36rem, calc(100dvh - 3.5rem));
+    margin: min(11vh, 6rem) auto auto;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--blue-light) 44%, var(--strong-border));
+    background: color-mix(in srgb, var(--surface) 95%, #0c0e18);
+    color: var(--text);
+    box-shadow:
+      0 28px 80px rgb(0 0 0 / .72),
+      0 0 0 1px rgb(130 149 255 / .12),
+      0 0 42px rgb(41 61 201 / .22);
+    overflow: hidden;
+  }
+
+  .cmd-dialog::backdrop {
+    background: rgb(9 10 14 / .74);
+    backdrop-filter: blur(8px);
+  }
+
+  .cmd-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cmd-dialog[open] {
+      animation: cmd-enter 180ms var(--motion-ease) both;
+    }
+  }
+
+  @keyframes cmd-enter {
+    from {
+      opacity: 0;
+      transform: translateY(-10px) scale(.985);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .cmd-panel {
+    display: flex;
+    flex-direction: column;
+    max-height: inherit;
+    min-height: 0;
+  }
+
+  .cmd-header {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .75rem .9rem;
+    border-block-end: 1px solid var(--border);
+    background: var(--panel);
+  }
+
+  .cmd-prompt {
+    flex: none;
+    color: var(--blue-light);
+    font: 700 .95rem/1 var(--font-mono);
+    user-select: none;
+  }
+
+  .cmd-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: 500 1rem/1.5 var(--font-body);
+    outline: none;
+  }
+
+  .cmd-input::placeholder {
+    color: var(--dim);
+  }
+
+  .cmd-input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  .cmd-clear,
+  .cmd-esc {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    min-height: 1.85rem;
+    border: 1px solid var(--strong-border);
+    background: var(--elevated);
+    color: var(--muted);
+    font: 600 .7rem/1 var(--font-mono);
+    cursor: pointer;
+  }
+
+  .cmd-clear {
+    inline-size: 1.85rem;
+    font-size: 1.1rem;
+  }
+
+  .cmd-esc {
+    padding-inline: .45rem;
+    letter-spacing: .04em;
+  }
+
+  .cmd-clear:is(:hover, :focus-visible),
+  .cmd-esc:is(:hover, :focus-visible) {
+    border-color: var(--blue-light);
+    color: var(--text);
+  }
+
+  .cmd-clear[hidden],
+  .cmd-empty[hidden] {
+    display: none;
+  }
+
+  .cmd-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--strong-border) transparent;
+  }
+
+  .cmd-status-bar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .45rem .95rem;
+    border-block-end: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    backdrop-filter: blur(8px);
+    color: var(--dim);
+    font: 600 .7rem/1.3 var(--font-mono);
+    letter-spacing: .06em;
+  }
+
+  .cmd-hint-keys {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+  }
+
+  .cmd-hint-keys kbd {
+    padding: .08rem .28rem;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+    font: inherit;
+  }
+
+  .cmd-group-label {
+    padding: .55rem .95rem .25rem;
+    color: var(--blue-light);
+    font: 600 .68rem/1.3 var(--font-mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  .cmd-listbox {
+    padding-block-end: .45rem;
+  }
+
+  .cmd-item {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .25rem .85rem;
+    width: 100%;
+    padding: .65rem .95rem;
+    border: 0;
+    border-block-end: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+    background: transparent;
+    color: var(--text);
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .cmd-item::before {
+    content: '';
+    position: absolute;
+    inset-block: .25rem;
+    inset-inline-start: 0;
+    width: 2px;
+    background: var(--blue-light);
+    opacity: 0;
+  }
+
+  .cmd-item[aria-selected="true"] {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--blue) 26%, transparent), color-mix(in srgb, var(--blue) 7%, transparent));
+  }
+
+  .cmd-item[aria-selected="true"]::before {
+    opacity: 1;
+  }
+
+  .cmd-item-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: .18rem;
+  }
+
+  .cmd-item-title {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    font: 600 .94rem/1.4 var(--font-display);
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .cmd-item[aria-selected="true"] .cmd-item-title {
+    color: var(--accent);
+  }
+
+  .cmd-item-desc {
+    color: var(--muted);
+    font-size: .8rem;
+    line-height: 1.45;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cmd-item-meta {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    color: var(--dim);
+    font: 500 .72rem/1.2 var(--font-mono);
+    white-space: nowrap;
+  }
+
+  .cmd-badge {
+    padding: .12rem .35rem;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--accent);
+    font: 500 .68rem/1.25 var(--font-mono);
+  }
+
+  .cmd-badge-wip {
+    border-color: color-mix(in srgb, var(--warn) 48%, var(--border));
+    color: var(--warn);
+  }
+
+  .cmd-item mark {
+    padding: 0 .12em;
+    background: color-mix(in srgb, var(--blue-bright) 48%, transparent);
+    color: #fff;
+  }
+
+  .cmd-empty {
+    margin: 0;
+    padding: 2rem 1rem;
+    text-align: center;
+    color: var(--muted);
+    font-size: .9rem;
+  }
+
+  .cmd-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .45rem .95rem;
+    border-block-start: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--dim);
+    font: 500 .68rem/1.3 var(--font-mono);
+    letter-spacing: .05em;
+  }
+
+  body:has(.cmd-dialog[open]) {
+    overflow: hidden;
+  }
+
+  @media (max-width: 36rem) {
+    .cmd-dialog {
+      margin-block-start: 1rem;
+      max-height: calc(100dvh - 2rem);
+    }
+
+    .cmd-hint-keys {
+      display: none;
+    }
+
+    .cmd-item {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  interface SearchEntry {
+    id: string;
+    url: string;
+    title: string;
+    description: string;
+    category: string;
+    tags: string[];
+    displayTags: string[];
+    date: string;
+    minutes: number;
+    wip: boolean;
+    headings: string[];
+  }
+
+  interface PaletteItem {
+    group: string;
+    title: string;
+    description: string;
+    badge?: string;
+    wip?: boolean;
+    meta?: string;
+    run: () => void;
+  }
+
+  const dialogEl = document.querySelector<HTMLDialogElement>('[data-command-palette]');
+
+  if (dialogEl && typeof dialogEl.showModal === 'function') {
+    const dialog = dialogEl;
+    const input = dialog.querySelector<HTMLInputElement>('[data-cmd-input]');
+    const clearBtn = dialog.querySelector<HTMLButtonElement>('[data-cmd-clear]');
+    const closeBtn = dialog.querySelector<HTMLButtonElement>('[data-cmd-close]');
+    const statusEl = dialog.querySelector<HTMLElement>('[data-cmd-status]');
+    const listEl = dialog.querySelector<HTMLElement>('[data-cmd-list]');
+    const emptyEl = dialog.querySelector<HTMLElement>('[data-cmd-empty]');
+    const indexUrl = dialog.dataset.indexUrl ?? '';
+    const routes = JSON.parse(dialog.dataset.routes ?? '{}') as Record<string, string>;
+
+    let entries: SearchEntry[] | null = null;
+    let loading = false;
+    let activeIndex = 0;
+    let currentItems: PaletteItem[] = [];
+    let lastTrigger: HTMLElement | null = null;
+
+    const normalize = (value: string) => value.normalize('NFKC').trim().toLowerCase();
+
+    function appendHighlighted(container: HTMLElement, text: string, terms: string[]) {
+      if (!terms.length) {
+        container.textContent = text;
+        return;
+      }
+      const escaped = terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')).filter(Boolean);
+      if (!escaped.length) {
+        container.textContent = text;
+        return;
+      }
+      const regex = new RegExp(`(${escaped.join('|')})`, 'giu');
+      const parts = text.split(regex);
+      for (let i = 0; i < parts.length; i += 1) {
+        const part = parts[i];
+        if (!part) continue;
+        if (i % 2 === 1) {
+          const mark = document.createElement('mark');
+          mark.textContent = part;
+          container.append(mark);
+        } else {
+          container.append(document.createTextNode(part));
+        }
+      }
+    }
+
+    function toggleReadingFont() {
+      const root = document.documentElement;
+      const next = root.dataset.readingFont === 'sans' ? 'serif' : 'sans';
+      root.dataset.readingFont = next;
+      try {
+        localStorage.setItem('ts2kk-reading-font', next);
+      } catch {
+        // Ignore storage restrictions
+      }
+      window.dispatchEvent(new CustomEvent('ts2kk:font-change', { detail: next }));
+    }
+
+    function getQuickActions(posts: SearchEntry[]): PaletteItem[] {
+      const currentFont = document.documentElement.dataset.readingFont === 'sans' ? '无衬线 Sans' : '衬线 Serif';
+      const published = posts.filter((p) => !p.wip);
+      return [
+        {
+          group: 'QUICK COMMANDS',
+          title: '浏览全部文章归档',
+          description: '按年份、分类、主题标签与关键词组合检索',
+          badge: 'ARCHIVE',
+          meta: `${posts.length} 篇`,
+          run: () => location.assign(routes.archive),
+        },
+        {
+          group: 'QUICK COMMANDS',
+          title: '随机漫步一篇文章',
+          description: '从已发布的技术笔记与 CTF Write-up 中随机挑选一篇阅读',
+          badge: 'RANDOM',
+          meta: '0xRAND',
+          run: () => {
+            const pool = published.length ? published : posts;
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+            if (pick) location.assign(pick.url);
+          },
+        },
+        {
+          group: 'QUICK COMMANDS',
+          title: `切换正文阅读字体（当前：${currentFont}）`,
+          description: '在 Noto Serif 衬线体与 Geist/黑体 无衬线体之间切换并记住偏好',
+          badge: 'TYPOGRAPHY',
+          meta: 'TOGGLE',
+          run: () => {
+            toggleReadingFont();
+            render(input?.value ?? '');
+          },
+        },
+        {
+          group: 'QUICK COMMANDS',
+          title: '技术与系统原理专题',
+          description: 'Linux ELF、ABI 数据布局、I/O 与 SDB 调试器开发笔记',
+          badge: '技术',
+          run: () => location.assign(routes.tech),
+        },
+        {
+          group: 'QUICK COMMANDS',
+          title: 'CTF Write-ups 题解归档',
+          description: 'PWN、Reverse、Crypto 与 Web 赛题复盘',
+          badge: 'Write-ups',
+          run: () => location.assign(routes.writeups),
+        },
+        {
+          group: 'QUICK COMMANDS',
+          title: '关于作者 TS2Kk',
+          description: '研究方向、工具链、站点统计与联系方式',
+          badge: 'ABOUT',
+          run: () => location.assign(routes.about),
+        },
+      ];
+    }
+
+    async function ensureIndex() {
+      if (entries || loading) return;
+      loading = true;
+      if (statusEl) statusEl.textContent = 'LOADING INDEX...';
+      try {
+        const response = await fetch(indexUrl);
+        if (response.ok) entries = (await response.json()) as SearchEntry[];
+        else entries = [];
+      } catch {
+        entries = [];
+      } finally {
+        loading = false;
+        render(input?.value ?? '');
+      }
+    }
+
+    function scorePost(post: SearchEntry, terms: string[]): { score: number; matchedHeading?: string } {
+      const titleN = normalize(post.title);
+      const descN = normalize(post.description);
+      const catN = normalize(post.category);
+      const tagsN = post.tags.map(normalize);
+      const headingsN = post.headings.map(normalize);
+      const haystack = [titleN, descN, catN, ...tagsN, ...headingsN].join(' ');
+
+      if (!terms.every((t) => haystack.includes(t))) return { score: 0 };
+
+      let score = 1;
+      let matchedHeading: string | undefined;
+
+      for (const t of terms) {
+        if (titleN.includes(t)) score += 10;
+        if (tagsN.some((tag) => tag === t)) score += 8;
+        else if (tagsN.some((tag) => tag.includes(t))) score += 5;
+        if (catN.includes(t)) score += 4;
+        if (descN.includes(t)) score += 3;
+        const hIdx = headingsN.findIndex((h) => h.includes(t));
+        if (hIdx !== -1) {
+          score += 2;
+          matchedHeading ??= post.headings[hIdx];
+        }
+      }
+      return { score, matchedHeading };
+    }
+
+    function setActive(index: number) {
+      if (!listEl) return;
+      const nodes = [...listEl.querySelectorAll<HTMLElement>('[role="option"]')];
+      if (!nodes.length) return;
+      activeIndex = ((index % nodes.length) + nodes.length) % nodes.length;
+      nodes.forEach((node, idx) => {
+        const selected = idx === activeIndex;
+        node.setAttribute('aria-selected', String(selected));
+        if (selected) node.scrollIntoView({ block: 'nearest' });
+      });
+    }
+
+    function render(rawQuery: string) {
+      if (!listEl || !emptyEl || !statusEl || !clearBtn) return;
+      const query = rawQuery.trim();
+      clearBtn.hidden = query === '';
+      const posts = entries ?? [];
+      const terms = normalize(query).split(/\s+/u).filter(Boolean);
+      const actions = getQuickActions(posts);
+
+      let items: PaletteItem[] = [];
+
+      if (!terms.length) {
+        const recentItems: PaletteItem[] = posts.slice(0, 6).map((post) => ({
+          group: 'RECENT ENTRIES',
+          title: post.title,
+          description: post.description,
+          badge: post.category,
+          wip: post.wip,
+          meta: `${post.date} · ${post.minutes}m`,
+          run: () => location.assign(post.url),
+        }));
+        items = [...recentItems, ...actions];
+        statusEl.textContent = entries ? `READY // ${posts.length} ENTRIES INDEXED` : 'LOADING INDEX...';
+      } else {
+        const matchedPosts = posts
+          .map((post) => ({ post, ...scorePost(post, terms) }))
+          .filter((item) => item.score > 0)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 14)
+          .map(({ post, matchedHeading }) => ({
+            group: 'ARTICLES',
+            title: post.title,
+            description: matchedHeading ? `章节：${matchedHeading} — ${post.description}` : post.description,
+            badge: post.displayTags[0] ? `#${post.displayTags[0]}` : post.category,
+            wip: post.wip,
+            meta: `${post.date} · ${post.minutes}m`,
+            run: () => location.assign(post.url),
+          }));
+
+        const matchedActions = actions.filter((action) => {
+          const hay = normalize(`${action.title} ${action.description} ${action.badge ?? ''}`);
+          return terms.every((t) => hay.includes(t));
+        });
+
+        items = [...matchedPosts, ...matchedActions];
+        statusEl.textContent = `MATCHED ${matchedPosts.length} ARTICLES · ${matchedActions.length} COMMANDS`;
+      }
+
+      currentItems = items;
+      listEl.replaceChildren();
+      emptyEl.hidden = items.length > 0;
+      if (!items.length) return;
+
+      let lastGroup = '';
+      items.forEach((item, index) => {
+        if (item.group !== lastGroup) {
+          lastGroup = item.group;
+          const label = document.createElement('div');
+          label.className = 'cmd-group-label';
+          label.textContent = item.group;
+          listEl.append(label);
+        }
+
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'cmd-item';
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', String(index === 0));
+
+        const main = document.createElement('span');
+        main.className = 'cmd-item-main';
+
+        const titleRow = document.createElement('span');
+        titleRow.className = 'cmd-item-title';
+        const titleText = document.createElement('span');
+        appendHighlighted(titleText, item.title, terms);
+        titleRow.append(titleText);
+
+        if (item.wip) {
+          const wip = document.createElement('span');
+          wip.className = 'cmd-badge cmd-badge-wip';
+          wip.textContent = 'WIP';
+          titleRow.append(wip);
+        }
+
+        const desc = document.createElement('span');
+        desc.className = 'cmd-item-desc';
+        appendHighlighted(desc, item.description, terms);
+
+        main.append(titleRow, desc);
+
+        const metaWrap = document.createElement('span');
+        metaWrap.className = 'cmd-item-meta';
+        if (item.badge) {
+          const badge = document.createElement('span');
+          badge.className = 'cmd-badge';
+          badge.textContent = item.badge;
+          metaWrap.append(badge);
+        }
+        if (item.meta) {
+          const metaText = document.createElement('span');
+          metaText.textContent = item.meta;
+          metaWrap.append(metaText);
+        }
+
+        option.append(main, metaWrap);
+        option.addEventListener('mouseenter', () => setActive(index));
+        option.addEventListener('click', () => {
+          dialog.close();
+          item.run();
+        });
+        listEl.append(option);
+      });
+
+      activeIndex = 0;
+    }
+
+    function openPalette(trigger?: HTMLElement | null) {
+      if (dialog.open) return;
+      lastTrigger = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+      dialog.showModal();
+      render(input?.value ?? '');
+      input?.focus();
+      input?.select();
+      void ensureIndex();
+    }
+
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+
+    dialog.addEventListener('close', () => {
+      lastTrigger?.focus({ preventScroll: true });
+    });
+
+    closeBtn?.addEventListener('click', () => dialog.close());
+    clearBtn?.addEventListener('click', () => {
+      if (!input) return;
+      input.value = '';
+      render('');
+      input.focus();
+    });
+
+    input?.addEventListener('input', (event) => {
+      if (!(event instanceof InputEvent && event.isComposing)) render(input.value);
+    });
+    input?.addEventListener('compositionend', () => {
+      if (input) render(input.value);
+    });
+
+    dialog.addEventListener('keydown', (event) => {
+      if (event.isComposing) return;
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        setActive(activeIndex + 1);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        setActive(activeIndex - 1);
+      } else if (event.key === 'Enter') {
+        const chosen = currentItems[activeIndex];
+        if (chosen) {
+          event.preventDefault();
+          dialog.close();
+          chosen.run();
+        }
+      }
+    });
+
+    document.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-open-command]') : null;
+      if (!target) return;
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openPalette(target);
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.defaultPrevented || event.isComposing || event.repeat) return;
+      const isCmdK = (event.key.toLowerCase() === 'k') && (event.metaKey || event.ctrlKey) && !event.altKey;
+      const isCmdSlash = event.key === '/' && (event.metaKey || event.ctrlKey) && !event.altKey;
+      if (!isCmdK && !isCmdSlash) return;
+
+      if (dialog.open) {
+        event.preventDefault();
+        dialog.close();
+        return;
+      }
+
+      if (document.querySelector('dialog[open]')) return;
+      const activeEl = event.target;
+      const inField = activeEl instanceof HTMLElement && (activeEl.isContentEditable || Boolean(activeEl.closest('input, textarea, select, [role="textbox"]')));
+      if (inField && isCmdSlash) return;
+
+      event.preventDefault();
+      // If on archive page and Ctrl+/ is pressed, focus the local archive search input for power users; Ctrl+K always opens Command Palette!
+      if (isCmdSlash) {
+        const archiveInput = document.querySelector<HTMLInputElement>('#article-query');
+        if (archiveInput && !archiveInput.closest('[hidden]')) {
+          archiveInput.focus();
+          return;
+        }
+      }
+      openPalette();
+    });
+  }
+</script>

@@ -12,7 +12,8 @@ async function writeClipboard(text: string): Promise<boolean> {
     field.select();
 
     try {
-      return document.execCommand('copy');
+      const legacyCopy = Reflect.get(document, 'execCommand');
+      return typeof legacyCopy === 'function' ? Boolean(legacyCopy.call(document, 'copy')) : false;
     } catch {
       return false;
     } finally {
@@ -36,18 +37,85 @@ function restoreArchiveFilters(article: HTMLElement) {
   }
 }
 
+function enhanceFontToggle(article: HTMLElement, announce: (message: string) => void) {
+  const button = article.querySelector<HTMLButtonElement>('[data-font-toggle]');
+  const label = button?.querySelector<HTMLElement>('[data-font-label]');
+  if (!button || !label) return;
+
+  const sync = () => {
+    const isSans = document.documentElement.dataset.readingFont === 'sans';
+    label.textContent = isSans ? '无衬线' : '衬线体';
+    button.setAttribute('aria-pressed', String(isSans));
+  };
+
+  button.addEventListener('click', () => {
+    const next = document.documentElement.dataset.readingFont === 'sans' ? 'serif' : 'sans';
+    document.documentElement.dataset.readingFont = next;
+    try {
+      localStorage.setItem('ts2kk-reading-font', next);
+    } catch {
+      // Ignore storage restrictions
+    }
+    sync();
+    announce(next === 'sans' ? '已切换为无衬线正文' : '已切换为衬线正文');
+  });
+
+  window.addEventListener('ts2kk:font-change', sync);
+  sync();
+}
+
+function enhanceTables(prose: HTMLElement) {
+  for (const table of prose.querySelectorAll('table')) {
+    if (table.closest('.table-scroll')) continue;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'table-scroll';
+    table.before(wrapper);
+    wrapper.append(table);
+  }
+}
+
 function enhanceCodeBlocks(prose: HTMLElement, announce: (message: string) => void) {
   for (const block of prose.querySelectorAll('pre')) {
     const code = block.querySelector('code');
     if (!code || block.closest('.code-frame')) continue;
 
+    const lines = code.querySelectorAll(':scope > .line');
+    const lineCount = lines.length || (code.textContent?.trimEnd().split('\n').length ?? 1);
+
     const frame = document.createElement('div');
     frame.className = 'code-frame';
+    if (lines.length >= 2) frame.classList.add('has-line-numbers');
+
     const header = document.createElement('div');
     header.className = 'code-header';
+
+    const meta = document.createElement('div');
+    meta.className = 'code-meta';
+
     const language = document.createElement('span');
     language.className = 'code-language';
     language.textContent = (block.dataset.language || 'text').toUpperCase();
+
+    const lineBadge = document.createElement('span');
+    lineBadge.className = 'code-lines-count';
+    lineBadge.textContent = `${lineCount} ${lineCount === 1 ? 'LINE' : 'LINES'}`;
+
+    meta.append(language, lineBadge);
+
+    const controls = document.createElement('div');
+    controls.className = 'code-controls';
+
+    const wrapBtn = document.createElement('button');
+    wrapBtn.type = 'button';
+    wrapBtn.className = 'code-wrap';
+    wrapBtn.textContent = 'WRAP';
+    wrapBtn.setAttribute('aria-pressed', 'false');
+    wrapBtn.setAttribute('aria-label', `切换自动换行 · ${language.textContent} 代码`);
+    wrapBtn.addEventListener('click', () => {
+      const wrapped = frame.classList.toggle('is-wrapped');
+      wrapBtn.setAttribute('aria-pressed', String(wrapped));
+    });
+
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.className = 'code-copy';
@@ -56,7 +124,9 @@ function enhanceCodeBlocks(prose: HTMLElement, announce: (message: string) => vo
       copy.setAttribute('aria-label', `${label} · ${language.textContent} 代码`);
     };
     setCopyLabel('COPY');
-    header.append(language, copy);
+
+    controls.append(wrapBtn, copy);
+    header.append(meta, controls);
     block.before(frame);
     frame.append(header, block);
 
@@ -135,6 +205,7 @@ function enhanceCallouts(prose: HTMLElement) {
 function enhanceLightbox(article: HTMLElement, prose: HTMLElement) {
   const dialog = article.querySelector<HTMLDialogElement>('[data-image-lightbox]');
   const content = dialog?.querySelector<HTMLElement>('[data-lightbox-content]');
+  const caption = dialog?.querySelector<HTMLElement>('[data-lightbox-caption]');
   if (!dialog || !content || typeof dialog.showModal !== 'function') return;
 
   let trigger: HTMLButtonElement | undefined;
@@ -143,6 +214,7 @@ function enhanceLightbox(article: HTMLElement, prose: HTMLElement) {
   });
   dialog.addEventListener('close', () => {
     content.replaceChildren();
+    if (caption) caption.textContent = '';
     trigger?.focus({ preventScroll: true });
   });
 
@@ -162,6 +234,7 @@ function enhanceLightbox(article: HTMLElement, prose: HTMLElement) {
       expanded.src = image.currentSrc || image.src;
       expanded.alt = image.alt;
       content.replaceChildren(expanded);
+      if (caption) caption.textContent = image.alt || '正文配图预览';
       trigger = button;
       dialog.showModal();
     });
@@ -300,6 +373,8 @@ export function enhanceArticle(article: HTMLElement) {
   };
 
   restoreArchiveFilters(article);
+  enhanceFontToggle(article, announce);
+  enhanceTables(prose);
   enhanceCodeBlocks(prose, announce);
   enhanceSectionLinks(prose, announce);
   enhanceCallouts(prose);
