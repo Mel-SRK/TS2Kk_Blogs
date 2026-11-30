@@ -7,101 +7,83 @@ import '../styles/reading.css';
 <BaseLayout title="页面未找到" noindex>
   <div class="container reading-page fault-page">
     <section class="fault-panel" aria-labelledby="fault-title">
-      <dl class="fault-status" lang="en">
-        <div><dt>SIGNAL:</dt><dd>SIGSEGV (Segmentation fault)</dd></div>
-        <div><dt>RIP:</dt><dd>0x0000000000000404 // PAGE_NOT_MAPPED</dd></div>
-        <div><dt>ACTION:</dt><dd>return to archive or open command palette (Ctrl+K)</dd></div>
-      </dl>
-      <div class="fault-body">
-        <header class="reading-heading fault-heading">
-          <h1 id="fault-title">页面未找到</h1>
-          <p>请求的地址未映射到任何文章或页面。你可以打开命令面板快速检索，或在文章归档里按分类查找。</p>
-        </header>
-        <nav class="fault-actions" aria-label="继续浏览">
-          <a class="fault-action fault-primary" href={pathTo('posts/')}>浏览文章归档</a>
-          <button class="fault-action" type="button" data-open-command>快速检索</button>
-          <a class="fault-action" href={pathTo()}>返回首页</a>
-        </nav>
-      </div>
+      <p class="fault-code" lang="en">404 · SIGSEGV · Page Not Mapped</p>
+      <header class="reading-heading fault-heading">
+        <h1 id="fault-title">页面未找到</h1>
+        <p>请求的地址未对应任何文章或页面。可以通过站内检索查找，或回到文章归档继续浏览。</p>
+      </header>
+      <nav class="fault-actions" aria-label="继续浏览">
+        <a class="fault-action fault-primary" href={pathTo('posts/')}>浏览文章归档</a>
+        <button class="fault-action" type="button" data-open-command>站内检索</button>
+        <a class="fault-action" href={pathTo()}>返回首页</a>
+      </nav>
     </section>
   </div>
 </BaseLayout>
 
 <style>
   .fault-page {
-    max-width: 46rem;
+    max-width: 44rem;
+    padding-block-start: clamp(3rem, 8vw, 6rem);
   }
 
   .fault-panel {
-    border: 1px solid var(--strong-border);
-    background: var(--surface);
-    box-shadow: 0 20px 60px rgb(0 0 0 / .4);
+    padding-block-start: 1.5rem;
+    border-block-start: 1px solid var(--border);
   }
 
-  .fault-status {
-    display: flex;
-    flex-direction: column;
-    gap: .35rem;
-    margin: 0;
-    padding: clamp(.9rem, 3vw, 1.45rem) clamp(1rem, 4vw, 2rem);
-    border-block-end: 1px solid var(--border);
-    border-inline-start: 3px solid var(--warn);
-    background: var(--panel);
-    color: var(--muted);
-    font: 500 clamp(.75rem, 2vw, .85rem)/1.55 var(--font-mono);
-  }
-
-  .fault-status > div {
-    display: grid;
-    grid-template-columns: 5.2rem minmax(0, 1fr);
-    gap: .55rem;
-  }
-
-  .fault-status dt {
-    color: var(--warn);
-  }
-
-  .fault-status dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .fault-body {
-    padding: clamp(1.1rem, 4vw, 2rem);
+  .fault-code {
+    margin: 0 0 1rem;
+    color: var(--dim);
+    font: 400 .82rem/1.5 var(--font-mono);
+    letter-spacing: .04em;
   }
 
   .fault-heading {
-    margin-block-end: 1.5rem;
+    margin-block-end: 2rem;
+  }
+
+  .fault-heading h1 {
+    font-family: var(--font-reading);
+    font-weight: 700;
   }
 
   .fault-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: .55rem;
+    align-items: center;
+    gap: .85rem 1.5rem;
   }
 
   .fault-action {
     display: inline-flex;
     align-items: center;
-    min-height: 2.75rem;
-    padding: .4rem .9rem;
-    border: 1px solid var(--strong-border);
+    min-height: 2.5rem;
+    padding: 0;
+    border: 0;
     background: transparent;
     color: var(--muted);
-    font-size: .875rem;
-    text-decoration: none;
+    font-size: .92rem;
+    text-decoration: underline;
+    text-decoration-color: var(--border);
+    text-underline-offset: .3em;
     cursor: pointer;
   }
 
   .fault-primary {
-    border-color: var(--blue-light);
-    background: var(--blue-wash);
-    color: var(--accent);
+    padding: .35rem .95rem;
+    border: 1px solid var(--strong-border);
+    color: var(--text);
+    text-decoration: none;
   }
 
-  .fault-action:is(:hover, :focus-visible) {
+  .fault-primary:is(:hover, :focus-visible) {
     border-color: var(--blue-light);
-    background: var(--elevated);
+    background: var(--blue-wash);
+  }
+
+  .fault-action:not(.fault-primary):is(:hover, :focus-visible) {
     color: var(--text);
+    text-decoration-color: var(--accent);
   }
 </style>

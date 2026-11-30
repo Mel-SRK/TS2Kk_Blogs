@@ -77,11 +77,9 @@ const blogPostingSchema = Astro.site
     <div class="reading-progress" aria-hidden="true" hidden data-reading-progress></div>
     <header class="reading-heading article-heading">
       <div class="article-actions">
-        <a class="article-back" href={pathTo('posts/')} data-article-back>← 返回文章列表</a>
+        <a class="article-back" href={pathTo('posts/')} data-article-back>← 文章归档</a>
         {related.length > 0 && <a class="article-jump" href="#related-posts">相关文章</a>}
-        <a class="article-jump article-top-link" href="#top"><span aria-hidden="true">↑</span> 回到顶部</a>
         <button class="article-font-toggle" type="button" data-font-toggle aria-label="切换正文阅读字体">
-          <span class="font-toggle-icon" aria-hidden="true">Aa</span>
           <span data-font-label>衬线体</span>
         </button>
       </div>
@@ -90,7 +88,7 @@ const blogPostingSchema = Astro.site
       <div class="reading-meta">
         <time datetime={pubDate.toISOString().slice(0, 10)} aria-label={accessibleDate(pubDate)}>{formatDate(pubDate)}</time>
         <span aria-hidden="true">·</span>
-        <a class:list={['reading-category', { 'is-tech': category === '技术' }]} href={`${pathTo('posts/')}?category=${encodeURIComponent(category)}`}>{category}</a>
+        <a class="reading-category" href={`${pathTo('posts/')}?category=${encodeURIComponent(category)}`}>{category}</a>
         <span aria-hidden="true">·</span>
         <span class="reading-meta-mono">约 {formatWordCount(words)} 字</span>
         <span aria-hidden="true">·</span>
@@ -100,8 +98,7 @@ const blogPostingSchema = Astro.site
 
     {wip && (
       <aside class="article-wip-banner" role="note" aria-label="文章状态提示">
-        <span class="article-wip-badge" lang="en">STATUS // WIP</span>
-        <p>这篇笔记仍在整理与补充中，部分推导细节或脚本将在后续更新。</p>
+        <p><strong>未完待续</strong> — 这篇笔记仍在整理与补充中，部分推导细节或脚本将在后续更新。</p>
       </aside>
     )}
 
@@ -136,7 +133,7 @@ const blogPostingSchema = Astro.site
               </li>
             ))}
           </ul>
-          <a class="article-top-link article-contents-top" href="#top"><span aria-hidden="true">↑</span> 回到顶部</a>
+          <a class="article-top-link article-contents-top" href="#top"><span aria-hidden="true">↑</span> 返回页首</a>
         </nav>
       )}
 

@@ -41,10 +41,8 @@ for (const post of posts) {
 <BaseLayout title="文章归档" description="按主题查找 TS2Kk 的技术笔记、学习记录和 CTF 题解。" active="posts">
   <div class="container reading-page archive-page">
     <header class="reading-heading archive-heading">
-      <p class="archive-kicker" lang="en">
-        INDEX // {stats.total} ENTRIES · {categories.length} CATEGORIES · {stats.tagCount} TAGS
-      </p>
       <h1>文章归档</h1>
+      <p>共收录 {stats.total} 篇技术笔记与 CTF 题解，可按分类、主题或关键词检索。</p>
     </header>
 
     <section class="archive" data-archive aria-label="文章列表">
@@ -91,10 +89,10 @@ for (const post of posts) {
                   data-order="desc"
                   aria-label="切换文章排序方式"
                 >
-                  最新优先 ↓
+                  按时间降序 ↓
                 </button>
                 <button class="archive-inline-reset" type="button" data-archive-inline-reset hidden>
-                  重置筛选
+                  重置
                 </button>
               </div>
             </div>
@@ -110,7 +108,7 @@ for (const post of posts) {
               <section class="archive-year" aria-labelledby={`archive-year-${year}`} data-archive-year data-year={year}>
                 <h2 class="archive-year-divider" id={`archive-year-${year}`}>
                   <span>{year}</span>
-                  <span class="archive-year-count" data-year-count>{entries.length}</span>
+                  <span class="archive-year-count" data-year-count>{entries.length} 篇</span>
                 </h2>
                 <ul class="archive-list" role="list" data-year-list>
                   {entries.map((post) => {
@@ -133,7 +131,7 @@ for (const post of posts) {
                           <div class="archive-summary">
                             <h3>
                               <a href={pathTo(`posts/${encodeURIComponent(post.id)}/`)} data-highlight-title={title}>{title}</a>
-                              {wip && <span class="archive-wip" title="未完成">WIP<span class="reading-visually-hidden">（未完成）</span></span>}
+                              {wip && <span class="archive-wip" title="未完成">草稿<span class="reading-visually-hidden">（未完成）</span></span>}
                             </h3>
                             <p data-highlight-desc={description}>{description}</p>
                             {displayTags.length > 0 && (
@@ -145,8 +143,8 @@ for (const post of posts) {
                             )}
                           </div>
                           <div class="archive-details">
-                            <span class:list={['reading-category', { 'is-tech': category === '技术' }]}>{category}</span>
-                            <span class="archive-read-time">{readingMinutes(post.body)} 分钟阅读</span>
+                            <span class="reading-category">{category}</span>
+                            <span class="archive-read-time">{readingMinutes(post.body)} 分钟</span>
                           </div>
                         </article>
                       </li>
@@ -159,7 +157,7 @@ for (const post of posts) {
 
           <div class="archive-empty" data-archive-empty hidden>
             <p>没有找到匹配的文章。</p>
-            <button class="reading-button" type="button" data-archive-reset>清除全部筛选</button>
+            <button class="reading-button" type="button" data-archive-reset>清除筛选</button>
           </div>
         </>
       ) : (
@@ -171,22 +169,17 @@ for (const post of posts) {
 
 <style>
   .archive-page {
-    padding-block-start: clamp(1.8rem, 4.5vw, 3.2rem);
+    padding-block-start: clamp(2rem, 5vw, 3.6rem);
   }
 
   .archive-page .reading-heading {
-    margin-block-end: clamp(1.25rem, 3vw, 2.1rem);
-  }
-
-  .archive-kicker {
-    margin: 0 0 .5rem;
-    color: var(--blue-light);
-    font: 600 .75rem/1.3 var(--font-mono);
-    letter-spacing: .07em;
+    margin-block-end: clamp(1.5rem, 3.5vw, 2.4rem);
   }
 
   .archive-page .reading-heading h1 {
-    font-size: clamp(2.1rem, 4.2vw, 3.45rem);
+    font-family: var(--font-reading);
+    font-size: clamp(2.1rem, 4.2vw, 3.2rem);
+    font-weight: 700;
   }
 
   .archive-search input {
@@ -206,17 +199,16 @@ for (const post of posts) {
     translate: 0 -50%;
     display: grid;
     place-items: center;
-    color: var(--muted);
+    color: var(--dim);
     font-family: var(--font-mono);
   }
 
   .archive-search-kbd {
     inset-inline-end: .65rem;
-    block-size: 1.45rem;
+    block-size: 1.4rem;
     padding-inline: .3rem;
-    border: 1px solid var(--strong-border);
-    background: var(--elevated);
-    font-size: .72rem;
+    border: 1px solid var(--border);
+    font-size: .7rem;
     pointer-events: none;
   }
 
@@ -231,7 +223,6 @@ for (const post of posts) {
   }
 
   .archive-search-clear:is(:hover, :focus-visible) {
-    background: var(--elevated);
     color: var(--text);
   }
 
@@ -254,7 +245,7 @@ for (const post of posts) {
   .archive-btn-count {
     margin-inline-start: .28rem;
     color: var(--dim);
-    font: 500 .72rem/1 var(--font-mono);
+    font: 400 .74rem/1 var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
 
@@ -274,7 +265,7 @@ for (const post of posts) {
   .archive-topics {
     display: flex;
     flex-wrap: wrap;
-    gap: .4rem;
+    gap: .35rem;
   }
 
   .archive-extra-topics {
@@ -284,60 +275,58 @@ for (const post of posts) {
   .archive-topic {
     display: inline-flex;
     align-items: center;
-    gap: .35rem;
+    gap: .3rem;
     min-height: 2rem;
     max-width: 100%;
-    padding: .28rem .58rem;
-    border: 1px solid var(--strong-border);
-    background: var(--surface);
+    padding: .24rem .55rem;
+    border: 1px solid var(--border);
+    background: transparent;
     color: var(--muted);
-    font: 500 .75rem/1.35 var(--font-mono);
+    font: 400 .78rem/1.35 var(--font-body);
     overflow-wrap: anywhere;
     cursor: pointer;
   }
 
   .archive-topic-count {
     color: var(--dim);
-    font-size: .68rem;
+    font: 400 .7rem/1 var(--font-mono);
   }
 
   .archive-topic:is(:hover, :focus-visible, [aria-pressed="true"]) {
     border-color: var(--blue-light);
     background: var(--blue-wash);
-    color: var(--accent);
+    color: var(--text);
   }
 
   .archive-topic[aria-pressed="true"] .archive-topic-count {
-    color: var(--text);
+    color: var(--accent);
   }
 
   .archive-tools {
     display: flex;
     align-items: center;
-    gap: .45rem;
+    gap: .85rem;
   }
 
   .archive-sort,
   .archive-inline-reset {
     min-height: 2rem;
-    padding: .28rem .6rem;
-    border: 1px solid var(--border);
-    background: var(--panel);
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: var(--muted);
-    font: 500 .74rem/1.35 var(--font-mono);
+    font-size: .8rem;
+    text-decoration: underline;
+    text-decoration-color: var(--border);
+    text-underline-offset: .28em;
     cursor: pointer;
     white-space: nowrap;
   }
 
   .archive-sort:is(:hover, :focus-visible),
   .archive-inline-reset:is(:hover, :focus-visible) {
-    border-color: var(--blue-light);
-    color: var(--accent);
-  }
-
-  .archive-inline-reset {
-    border-color: color-mix(in srgb, var(--warn) 42%, var(--border));
-    color: var(--warn);
+    color: var(--text);
+    text-decoration-color: var(--accent);
   }
 
   @media (forced-colors: active) {
@@ -354,26 +343,23 @@ for (const post of posts) {
   }
 
   .archive-year:not([hidden]) ~ .archive-year {
-    margin-block-start: 1.75rem;
+    margin-block-start: 2rem;
   }
 
   .archive-year-divider {
     display: flex;
-    align-items: center;
-    gap: .65rem;
+    align-items: baseline;
+    gap: .75rem;
     margin: 0;
-    padding-block: .4rem .25rem;
-    color: var(--accent);
-    font: 650 .86rem/1.5 var(--font-mono);
+    padding-block: .4rem .35rem;
+    color: var(--text);
+    font: 600 .95rem/1.5 var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
 
   .archive-year-count {
-    padding: .05rem .35rem;
-    border: 1px solid var(--border);
-    background: var(--panel);
     color: var(--dim);
-    font-size: .7rem;
+    font: 400 .78rem/1 var(--font-body);
   }
 
   .archive-year-divider::after {
@@ -389,9 +375,9 @@ for (const post of posts) {
 
   .archive-entry::after {
     position: absolute;
-    inset-block: .4rem;
-    inset-inline-start: -.6rem;
-    width: 2px;
+    inset-block: .5rem;
+    inset-inline-start: -.65rem;
+    width: 1.5px;
     background: var(--blue-light);
     content: '';
     pointer-events: none;
@@ -415,7 +401,7 @@ for (const post of posts) {
 
   .archive-summary h3 {
     margin: 0 0 .45rem;
-    font: 700 clamp(1.16rem, 2.2vw, 1.54rem)/1.45 var(--font-display);
+    font: 600 clamp(1.14rem, 2vw, 1.42rem)/1.48 var(--font-reading);
     overflow-wrap: anywhere;
     text-wrap: pretty;
   }
@@ -443,49 +429,44 @@ for (const post of posts) {
     z-index: 1;
     display: flex;
     flex-wrap: wrap;
-    gap: .35rem;
-    margin-block-start: .65rem;
+    gap: .2rem .75rem;
+    margin-block-start: .55rem;
   }
 
   .archive-row-tag {
-    padding: .12rem .4rem;
-    border: 1px solid var(--border);
-    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    padding: .1rem 0;
+    border: 0;
+    background: transparent;
     color: var(--dim);
-    font: 500 .7rem/1.35 var(--font-mono);
+    font: 400 .78rem/1.4 var(--font-body);
     cursor: pointer;
   }
 
   .archive-row-tag:is(:hover, :focus-visible) {
-    border-color: var(--blue-light);
-    background: var(--blue-wash);
     color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: .24em;
   }
 
   .archive-read-time {
-    font-family: var(--font-mono);
-    font-size: .76rem;
+    font-size: .78rem;
     color: var(--dim);
-  }
-
-  .reading-category.is-tech {
-    color: var(--cyan-accent);
   }
 
   .archive-summary :global(mark) {
     padding: 0 .1em;
-    background: color-mix(in srgb, var(--blue-bright) 48%, transparent);
-    color: #fff;
+    background: color-mix(in srgb, var(--blue) 45%, transparent);
+    color: var(--text);
   }
 
   .archive-wip {
     display: inline-block;
     margin-inline-start: .5rem;
-    padding: .12rem .32rem;
-    border: 1px solid color-mix(in srgb, var(--warn) 48%, var(--border));
+    padding: .05rem .32rem;
+    border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--border));
     color: var(--warn);
-    font: 600 .68rem/1.25 var(--font-mono);
-    vertical-align: .15em;
+    font: 400 .7rem/1.3 var(--font-body);
+    vertical-align: .12em;
   }
 </style>
 
@@ -583,7 +564,7 @@ for (const post of posts) {
       }
       if (sortBtn) {
         sortBtn.dataset.order = sortOrder;
-        sortBtn.textContent = sortOrder === 'asc' ? '最早优先 ↑' : '最新优先 ↓';
+        sortBtn.textContent = sortOrder === 'asc' ? '按时间升序 ↑' : '按时间降序 ↓';
       }
     }
 
@@ -673,7 +654,7 @@ for (const post of posts) {
         }
 
         year.element.hidden = yearVisible === 0;
-        if (year.countEl) year.countEl.textContent = String(yearVisible);
+        if (year.countEl) year.countEl.textContent = `${yearVisible} 篇`;
       }
 
       const hasActiveFilters = Boolean(category || selectedTags.size > 0 || input.value.trim());

@@ -4,13 +4,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import {
   accessibleDate,
   formatDate,
-  formatWordCount,
+  getDisplayTags,
   getPosts,
   getSiteStats,
   isWipPost,
   normalizeTag,
   readingMinutes,
-  wordCount,
 } from '../lib/posts';
 import { pathTo, siteName, siteProfile } from '../lib/site';
 import '../styles/home.css';
@@ -32,30 +31,26 @@ const countTaggedPosts = (...tags: string[]) => {
 
 const tracks = [
   {
-    code: '0x01',
     label: 'PWN 二进制利用',
-    sub: 'Stack · Heap · ROP',
+    sub: '栈、堆与 ROP',
     href: tagHref('PWN'),
     count: countTaggedPosts('PWN'),
   },
   {
-    code: '0x02',
     label: '技术与系统原理',
-    sub: 'ELF · ABI · ptrace',
+    sub: 'ELF、ABI 与 ptrace',
     href: pathTo(`posts/?category=${encodeURIComponent('技术')}`),
     count: stats.techCount,
   },
   {
-    code: '0x03',
-    label: 'Reverse 逆向工程',
-    sub: 'VM · Z3 · Obfuscation',
+    label: 'Reverse 逆向',
+    sub: '虚拟机与约束求解',
     href: tagHref('Reverse'),
     count: countTaggedPosts('Reverse'),
   },
   {
-    code: '0x04',
     label: 'Crypto & Web',
-    sub: 'Cipher · Audit · Exploit',
+    sub: '密码学与代码审计',
     href: pathTo('posts/?tag=Crypto&tag=Web'),
     count: countTaggedPosts('Crypto', 'Web'),
   },
@@ -71,13 +66,15 @@ const ganwangSeries = homepagePosts
   <div class="container publication">
     <section class="home-cover" aria-labelledby="home-title" data-cover-stage>
       <div class="cover-stage">
-        <span class="cover-corner cover-corner-tl" aria-hidden="true"></span>
-        <span class="cover-corner cover-corner-bl" aria-hidden="true"></span>
         <div class="cover-ink cobalt-shape" aria-hidden="true"></div>
         <div class="cover-foreground">
-          <p class="cover-telemetry" lang="en">
-            <span class="cover-status"><span class="cover-status-dot" aria-hidden="true"></span>BINARY / LINUX / CTF</span>
-            <span class="cover-archive">ARCHIVE: {stats.total} ENTRIES<span class="cover-chars"> · {formatWordCount(stats.totalWords)} CHARS</span></span>
+          <p class="cover-epigraph">
+            <span>{siteProfile.bio}</span>
+            {latestDate && (
+              <span class="cover-updated">
+                更新于 <time datetime={latestDate.toISOString().slice(0, 10)}>{formatDate(latestDate)}</time>
+              </span>
+            )}
           </p>
           <h1 id="home-title" aria-label={siteName}>TS2Kk</h1>
           <picture class="cover-art">
@@ -92,72 +89,61 @@ const ganwangSeries = homepagePosts
               fetchpriority="high"
             />
           </picture>
-          <p class="cover-colophon" lang="en">
-            {latestDate && <span>LATEST <time datetime={latestDate.toISOString().slice(0, 10)}>{formatDate(latestDate)}</time></span>}
-            <span class="cover-focus">{latestDate && <span aria-hidden="true">· </span>}FOCUS PWN / REVERSE / SDB</span>
-          </p>
         </div>
       </div>
       <div class="cover-actions">
-        <a class="cover-enter cover-enter-primary" href={pathTo('posts/')}>
+        <a class="cover-enter" href={pathTo('posts/')}>
           <span>浏览全部文章</span>
           <span class="cover-arrow" aria-hidden="true">→</span>
         </a>
-        <button class="cover-enter cover-enter-cmd" type="button" data-open-command aria-label="打开命令面板检索文章">
-          <span>快速检索</span>
-          <kbd data-cmd-kbd>Ctrl+K</kbd>
+        <button class="cover-search-link" type="button" data-open-command aria-label="打开全站检索">
+          <span>站内检索</span>
         </button>
       </div>
     </section>
 
     <section class="home-profile" aria-labelledby="profile-name">
-      <div class="profile-avatar-wrap">
-        <img
-          class="profile-avatar"
-          src={pathTo('images/ts2kk-avatar-144.webp')}
-          srcset={`${pathTo('images/ts2kk-avatar-144.webp')} 144w, ${pathTo('images/ts2kk-avatar-216.webp')} 216w`}
-          sizes="clamp(48px, 6vw, 68px)"
-          alt=""
-          width="144"
-          height="144"
-          decoding="async"
-        />
-      </div>
+      <img
+        class="profile-avatar"
+        src={pathTo('images/ts2kk-avatar-144.webp')}
+        srcset={`${pathTo('images/ts2kk-avatar-144.webp')} 144w, ${pathTo('images/ts2kk-avatar-216.webp')} 216w`}
+        sizes="clamp(46px, 5.5vw, 60px)"
+        alt=""
+        width="144"
+        height="144"
+        decoding="async"
+      />
       <div class="profile-copy">
-        <div class="profile-name-row">
-          <h2 id="profile-name">{siteProfile.name}</h2>
-          <span class="profile-telemetry" lang="en">{stats.techCount} TECH · {stats.writeupCount} WRITE-UPS</span>
-        </div>
-        <p>{siteProfile.bio}</p>
-        <div class="profile-contact-row">
-          <a class="profile-chip" href={`mailto:${siteProfile.email}`}>{siteProfile.email}</a>
-          <button
-            class="profile-chip profile-copy-btn"
-            type="button"
-            data-copy-text={siteProfile.email}
-            aria-label={`复制邮箱 ${siteProfile.email}`}
-          >
-            COPY
-          </button>
-        </div>
+        <h2 id="profile-name">{siteProfile.name}</h2>
+        <p>收录 {stats.total} 篇关于 Linux 底层、二进制漏洞利用与逆向工程的笔记与题解。</p>
       </div>
       <nav class="profile-links" aria-label="作者资料">
-        <a class="profile-chip" href={siteProfile.githubUrl}>GitHub <span>@{siteProfile.githubHandle}</span></a>
-        <a class="profile-chip" href={pathTo('about/')}>关于我 <span aria-hidden="true">↗</span></a>
+        <a class="animated-underline" href={siteProfile.githubUrl}>GitHub</a>
+        <span class="profile-sep" aria-hidden="true">·</span>
+        <a class="animated-underline" href={`mailto:${siteProfile.email}`}>{siteProfile.email}</a>
+        <button
+          class="profile-copy-btn"
+          type="button"
+          data-copy-text={siteProfile.email}
+          aria-label={`复制邮箱 ${siteProfile.email}`}
+        >
+          复制
+        </button>
+        <span class="profile-sep" aria-hidden="true">·</span>
+        <a class="animated-underline" href={pathTo('about/')}>关于</a>
       </nav>
     </section>
 
     <nav class="home-tracks" aria-label="按专题浏览文章">
       <ul role="list">
-        {tracks.map(({ code, label, sub, href, count }) => (
+        {tracks.map(({ label, sub, href, count }) => (
           <li>
             <a href={href} aria-label={`${label}，${count} 篇文章`}>
-              <span class="track-top">
-                <span class="track-code" lang="en" aria-hidden="true">{code}</span>
+              <span class="track-head">
+                <span class="track-label">{label}</span>
                 <span class="track-count" aria-hidden="true">{String(count).padStart(2, '0')}</span>
               </span>
-              <span class="track-label">{label}</span>
-              <span class="track-sub" lang="en">{sub}</span>
+              <span class="track-sub">{sub}</span>
             </a>
           </li>
         ))}
@@ -167,53 +153,43 @@ const ganwangSeries = homepagePosts
     <section class="publication-index" id="writing" aria-label="博客文章">
       {featured && (
         <article class="lead-article" aria-labelledby="lead-title">
-          <div class="lead-header-row">
-            <p class="publication-label lead-label"><span lang="en">// FEATURED</span> · {featured.data.category}</p>
-            <svg class="lead-glyph" width="44" height="22" viewBox="0 0 44 22" fill="none" aria-hidden="true">
-              <path d="M1 21L13 1H43" stroke="currentColor" stroke-width="1" opacity=".45" />
-              <path d="M9 21L21 1" stroke="currentColor" stroke-width="1" opacity=".25" />
-              <rect x="37" y="1" width="6" height="6" fill="currentColor" opacity=".8" />
-            </svg>
-          </div>
+          <p class="publication-label lead-label">精选 · {featured.data.category}</p>
           <h2 id="lead-title"><a href={pathTo(`posts/${encodeURIComponent(featured.id)}/`)}>{featured.data.title}</a></h2>
           <p class="lead-description">{featured.data.description}</p>
           <div class="lead-meta">
             <time datetime={featured.data.pubDate.toISOString().slice(0, 10)} aria-label={accessibleDate(featured.data.pubDate)}>{formatDate(featured.data.pubDate)}</time>
-            <span aria-hidden="true">/</span>
-            <span>{formatWordCount(wordCount(featured.body))} 字 · {readingMinutes(featured.body)} 分钟阅读</span>
+            <span aria-hidden="true">·</span>
+            <span>{readingMinutes(featured.body)} 分钟阅读</span>
+            {getDisplayTags(featured.data.tags, 3).map((tag) => (
+              <>
+                <span aria-hidden="true">·</span>
+                <a class="lead-tag" href={tagHref(tag)}>#{tag}</a>
+              </>
+            ))}
           </div>
-          <div class="lead-footer">
-            {featured.data.tags.length > 0 && (
-              <ul class="lead-tags" role="list" aria-label="精选文章标签">
-                {featured.data.tags.slice(0, 4).map((tag) => <li><a href={tagHref(tag)}>#{tag}</a></li>)}
-              </ul>
-            )}
-            <a class="lead-read-more" href={pathTo(`posts/${encodeURIComponent(featured.id)}/`)}>
+          <p class="lead-action">
+            <a class="animated-underline" href={pathTo(`posts/${encodeURIComponent(featured.id)}/`)}>
               阅读全文 <span aria-hidden="true">→</span>
             </a>
-          </div>
+          </p>
         </article>
       )}
 
       <div class="publication-feed">
         <div class="feed-heading">
-          <h2 class="publication-label"><span lang="en">// RECENT</span> · 最近文章</h2>
-          <a href={pathTo('posts/')}>全部 {stats.total} 篇 →</a>
+          <h2 class="publication-label">近期文章</h2>
+          <a class="animated-underline" href={pathTo('posts/')}>全部 {stats.total} 篇</a>
         </div>
         {recent.length > 0 ? (
           <ul class="feed-list" role="list">
-            {recent.map((post, idx) => (
+            {recent.map((post) => (
               <li>
                 <a class="feed-entry blue-hover" href={pathTo(`posts/${encodeURIComponent(post.id)}/`)}>
-                  <span class="feed-index" aria-hidden="true">{String(idx + 1).padStart(2, '0')}</span>
-                  <div class="feed-main">
-                    <h3>{post.data.title}</h3>
-                    <span class="feed-meta">
-                      <span class:list={['feed-category', { 'is-tech': post.data.category === '技术' }]}>{post.data.category}</span>
-                      <time datetime={post.data.pubDate.toISOString().slice(0, 10)} aria-label={accessibleDate(post.data.pubDate)}>{formatDate(post.data.pubDate)}</time>
-                      <span class="feed-minutes">{readingMinutes(post.body)} min</span>
-                    </span>
-                  </div>
+                  <h3>{post.data.title}</h3>
+                  <span class="feed-meta">
+                    <span class="feed-category">{post.data.category}</span>
+                    <time datetime={post.data.pubDate.toISOString().slice(0, 10)} aria-label={accessibleDate(post.data.pubDate)}>{formatDate(post.data.pubDate)}</time>
+                  </span>
                 </a>
               </li>
             ))}
@@ -226,44 +202,39 @@ const ganwangSeries = homepagePosts
 
     <section class="home-series" aria-labelledby="series-heading">
       <div class="series-header">
-        <h2 id="series-heading" class="publication-label"><span lang="en">// SERIES</span> · 精选专题脉络</h2>
-        <p class="series-subtitle">从 Linux 底层机制到高强度 CTF 实录，按专题脉络系统阅读。</p>
+        <h2 id="series-heading" class="publication-label">专题辑录</h2>
       </div>
       <div class="series-grid">
-        <div class="series-card">
-          <div class="series-card-head">
-            <span class="series-tag" lang="en">SERIES 01 // SYSTEMS &amp; ABI</span>
-            <a class="series-all" href={pathTo(`posts/?category=${encodeURIComponent('技术')}`)}>查看全部 →</a>
+        <div class="series-column">
+          <div class="series-col-head">
+            <h3>系统与底层原理</h3>
+            <a class="animated-underline" href={pathTo(`posts/?category=${encodeURIComponent('技术')}`)}>查看全部</a>
           </div>
-          <h3>Linux 底层与二进制工具开发</h3>
-          <p class="series-desc">围绕 x86_64 Linux 可执行文件、内存对齐、I/O 模型与 ptrace 调试器实现的系统笔记。</p>
+          <p class="series-desc">围绕 x86_64 Linux 可执行文件、内存布局、I/O 与调试器开发的系统笔记。</p>
           <ol class="series-list" role="list">
-            {systemsSeries.map((post, i) => (
+            {systemsSeries.map((post) => (
               <li>
-                <a href={pathTo(`posts/${encodeURIComponent(post.id)}/`)}>
-                  <span class="series-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <a class="blue-hover" href={pathTo(`posts/${encodeURIComponent(post.id)}/`)}>
                   <span class="series-post-title">{post.data.title}</span>
-                  <span class="series-post-meta">{readingMinutes(post.body)}m</span>
+                  <time datetime={post.data.pubDate.toISOString().slice(0, 10)}>{formatDate(post.data.pubDate)}</time>
                 </a>
               </li>
             ))}
           </ol>
         </div>
 
-        <div class="series-card">
-          <div class="series-card-head">
-            <span class="series-tag" lang="en">SERIES 02 // CTF WRITE-UPS</span>
-            <a class="series-all" href={tagHref('赣网杯')}>查看全部 →</a>
+        <div class="series-column">
+          <div class="series-col-head">
+            <h3>神舟 2026 题解辑</h3>
+            <a class="animated-underline" href={tagHref('赣网杯')}>查看全部</a>
           </div>
-          <h3>神舟 2026 · 赣网杯全方向复盘</h3>
-          <p class="series-desc">涵盖字节码 VM 逆向、二进制漏洞利用、密码学与 Web 题目的完整分析与验证过程。</p>
+          <p class="series-desc">赣网杯预选赛 PWN、逆向、密码学与 Web 赛题的完整推导与复现记录。</p>
           <ol class="series-list" role="list">
-            {ganwangSeries.map((post, i) => (
+            {ganwangSeries.map((post) => (
               <li>
-                <a href={pathTo(`posts/${encodeURIComponent(post.id)}/`)}>
-                  <span class="series-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <a class="blue-hover" href={pathTo(`posts/${encodeURIComponent(post.id)}/`)}>
                   <span class="series-post-title">{post.data.title}</span>
-                  <span class="series-post-meta">{readingMinutes(post.body)}m</span>
+                  <time datetime={post.data.pubDate.toISOString().slice(0, 10)}>{formatDate(post.data.pubDate)}</time>
                 </a>
               </li>
             ))}
@@ -275,7 +246,6 @@ const ganwangSeries = homepagePosts
 </BaseLayout>
 
 <script>
-  // Pointer-tracked subtle depth on the hero sculpture (fine pointer + motion allowed)
   const stage = document.querySelector<HTMLElement>('[data-cover-stage]');
   const motionOk = matchMedia('(prefers-reduced-motion: no-preference) and (pointer: fine)');
 
@@ -304,7 +274,6 @@ const ganwangSeries = homepagePosts
     });
   }
 
-  // One-click email copy
   for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-copy-text]')) {
     let timer = 0;
     btn.addEventListener('click', async () => {
@@ -312,14 +281,14 @@ const ganwangSeries = homepagePosts
       if (!text) return;
       try {
         await navigator.clipboard.writeText(text);
-        btn.textContent = 'COPIED ✓';
+        btn.textContent = '已复制';
         btn.dataset.copied = 'true';
       } catch {
-        btn.textContent = 'ERR';
+        btn.textContent = '失败';
       }
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        btn.textContent = 'COPY';
+        btn.textContent = '复制';
         delete btn.dataset.copied;
       }, 1500);
     });

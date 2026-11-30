@@ -9,37 +9,35 @@ const stats = getSiteStats(posts);
 
 const focusAreas = [
   {
-    title: 'Binary Exploitation',
-    detail: '栈、堆与 ROP',
-    topics: 'Stack · Heap · ROP',
+    ordinal: '一',
+    title: '二进制漏洞利用',
+    sub: 'Binary Exploitation',
+    detail: '栈溢出、堆利用与 ROP 构造。',
     href: pathTo('posts/?tag=PWN'),
   },
   {
-    title: 'Reverse Engineering',
-    detail: '虚拟机指令与程序混淆',
-    topics: 'VM · Obfuscation · Z3',
+    ordinal: '二',
+    title: '逆向工程',
+    sub: 'Reverse Engineering',
+    detail: '字节码虚拟机、程序混淆与符号约束求解。',
     href: pathTo('posts/?tag=Reverse'),
   },
   {
-    title: 'Linux Internals',
-    detail: '可执行文件、进程和系统调用',
-    topics: 'ELF · ptrace · Syscalls',
+    ordinal: '三',
+    title: 'Linux 系统底层',
+    sub: 'Linux Internals',
+    detail: 'ELF 可执行格式、ABI 数据布局、进程与系统调用。',
     href: pathTo('posts/?tag=Linux'),
   },
   {
-    title: 'Tooling & Automation',
-    detail: '调试工具开发与脚本自动化',
-    topics: 'C · Python · GDB',
+    ordinal: '四',
+    title: '工具开发',
+    sub: 'Tooling & Automation',
+    detail: '调试器原理实现与二进制分析脚本。',
     href: pathTo(`posts/?category=${encodeURIComponent('技术')}`),
   },
 ];
 const toolchain = ['x86_64 Linux', 'GDB / pwndbg', 'IDA / Binary Ninja', 'pwntools', 'Unicorn', 'Z3', 'Obsidian', 'CMake'];
-const telemetry = [
-  { label: 'TOTAL ENTRIES', value: String(stats.total).padStart(2, '0'), note: '已收录文章' },
-  { label: 'SYSTEMS & DEV', value: String(stats.techCount).padStart(2, '0'), note: '技术原理笔记' },
-  { label: 'CTF WRITE-UPS', value: String(stats.writeupCount).padStart(2, '0'), note: '赛题复盘' },
-  { label: 'TOTAL CHARS', value: formatWordCount(stats.totalWords), note: stats.latestDate ? `更新于 ${formatDate(stats.latestDate)}` : '持续记录' },
-];
 ---
 
 <BaseLayout title="关于我" active="about">
@@ -49,31 +47,25 @@ const telemetry = [
         class="about-portrait"
         src={pathTo('images/ts2kk-avatar-216.webp')}
         srcset={`${pathTo('images/ts2kk-avatar-144.webp')} 144w, ${pathTo('images/ts2kk-avatar-216.webp')} 216w`}
-        sizes="(max-width: 30rem) 4rem, 6.75rem"
+        sizes="(max-width: 30rem) 4rem, 6.25rem"
         alt=""
         width="216"
         height="216"
         decoding="async"
       />
       <div>
-        <p class="about-kicker" lang="en">DOSSIER // {siteProfile.githubHandle.toUpperCase()}</p>
         <h1>关于 {siteProfile.name}</h1>
         <p class="about-topics">{siteProfile.bio}</p>
       </div>
     </header>
 
-    <section class="about-telemetry" aria-label="站点数据概览">
-      {telemetry.map(({ label, value, note }) => (
-        <div class="telemetry-cell">
-          <span class="telemetry-label" lang="en">{label}</span>
-          <strong class="telemetry-value" lang="en">{value}</strong>
-          <span class="telemetry-note">{note}</span>
-        </div>
-      ))}
-    </section>
-
     <div class="reading-prose about-prose">
-      <p>我在这里写技术文章，也会整理做过的 CTF 题。题解来自我的 Obsidian 笔记，以 Pwn 为主，也有逆向、Web 和密码学。</p>
+      <p>
+        我在这里写技术文章，也会整理做过的 CTF 题。题解大多出自我的 Obsidian 笔记，以 Pwn 为主，也涵盖逆向、Web 与密码学。
+      </p>
+      <p class="about-colophon">
+        {stats.latestDate ? `截至 ${formatDate(stats.latestDate)}，` : ''}共收录 {stats.total} 篇文章（{stats.techCount} 篇系统原理笔记与 {stats.writeupCount} 篇 CTF 题解），约 {formatWordCount(stats.totalWords)} 字。
+      </p>
 
       <nav class="about-links about-contact" aria-label="联系方式">
         <a class="reading-button animated-underline" href={siteProfile.githubUrl}>GitHub @{siteProfile.githubHandle}</a>
@@ -83,7 +75,7 @@ const telemetry = [
 
       <nav class="about-links" aria-label="阅读与订阅">
         <a class="reading-button" href={pathTo('posts/')}>全部文章</a>
-        <a class="reading-button" href={`${pathTo('posts/')}?category=${encodeURIComponent('技术')}`}>技术博客</a>
+        <a class="reading-button" href={`${pathTo('posts/')}?category=${encodeURIComponent('技术')}`}>技术笔记</a>
         <a class="reading-button" href={pathTo('posts/?category=Write-ups')}>CTF 题解</a>
         <a class="reading-button reading-button-secondary" href={pathTo('rss.xml')}>订阅 RSS</a>
       </nav>
@@ -92,16 +84,13 @@ const telemetry = [
     <section class="about-section" aria-labelledby="focus-areas">
       <h2 id="focus-areas">研究方向</h2>
       <ol class="focus-matrix" role="list">
-        {focusAreas.map(({ title, detail, topics, href }, index) => (
+        {focusAreas.map(({ ordinal, title, sub, detail, href }) => (
           <li>
             <a class="focus-card" href={href}>
-              <span class="focus-card-top">
-                <span class="focus-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-                <span class="focus-arrow" aria-hidden="true">↗</span>
-              </span>
-              <h3 lang="en">{title}</h3>
+              <span class="focus-number" aria-hidden="true">{ordinal}</span>
+              <h3>{title}</h3>
+              <span class="focus-sub" lang="en">{sub}</span>
               <p>{detail}</p>
-              <span class="focus-topics" lang="en">{topics}</span>
             </a>
           </li>
         ))}
@@ -109,7 +98,7 @@ const telemetry = [
     </section>
 
     <section class="about-section" aria-labelledby="toolchain">
-      <h2 id="toolchain">工具链与环境</h2>
+      <h2 id="toolchain">常用环境与工具</h2>
       <ul class="toolchain" role="list" lang="en">
         {toolchain.map((tool) => <li>{tool}</li>)}
       </ul>
@@ -119,25 +108,20 @@ const telemetry = [
 
 <style>
   .about-page {
-    max-width: 62rem;
+    max-width: 58rem;
   }
 
   .about-heading {
     display: flex;
     align-items: center;
-    gap: clamp(1rem, 4vw, 2rem);
-    margin-block-end: 1.65rem;
-  }
-
-  .about-kicker {
-    margin: 0 0 .35rem;
-    color: var(--blue-light);
-    font: 600 .72rem/1.3 var(--font-mono);
-    letter-spacing: .08em;
+    gap: clamp(1.1rem, 4vw, 2rem);
+    margin-block-end: 2rem;
   }
 
   .about-heading h1 {
-    font-size: clamp(1.85rem, 5vw, 3.35rem);
+    font-family: var(--font-reading);
+    font-size: clamp(1.9rem, 4.5vw, 3.1rem);
+    font-weight: 700;
     text-wrap: pretty;
   }
 
@@ -149,50 +133,15 @@ const telemetry = [
   .about-portrait {
     display: block;
     flex: none;
-    width: 6.75rem;
+    width: 6.25rem;
     height: auto;
     padding: 3px;
-    border: 1px solid color-mix(in srgb, var(--blue-light) 48%, var(--strong-border));
-    background: var(--panel);
-    box-shadow: 0 0 28px rgb(41 61 201 / .22);
-  }
-
-  .about-telemetry {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1px;
-    padding: 1px;
-    margin-block-end: 1.8rem;
-    background: var(--border);
-  }
-
-  .telemetry-cell {
-    display: flex;
-    flex-direction: column;
-    gap: .25rem;
-    padding: .95rem 1.05rem;
+    border: 1px solid var(--strong-border);
     background: var(--surface);
   }
 
-  .telemetry-label {
-    color: var(--dim);
-    font: 600 .66rem/1.3 var(--font-mono);
-    letter-spacing: .07em;
-  }
-
-  .telemetry-value {
-    color: var(--accent);
-    font: 700 clamp(1.35rem, 2.4vw, 1.85rem)/1.1 var(--font-mono);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .telemetry-note {
-    color: var(--muted);
-    font-size: .78rem;
-  }
-
   .about-prose {
-    padding-block-start: 1.55rem;
+    padding-block-start: 1.75rem;
     border-block-start: 1px solid var(--border);
   }
 
@@ -200,46 +149,53 @@ const telemetry = [
     max-width: 38rem;
   }
 
+  .about-colophon {
+    color: var(--muted);
+    font-size: .95rem;
+  }
+
   .about-links {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: .25rem 1.35rem;
+    gap: .25rem 1.4rem;
     font-family: var(--font-body);
   }
 
   .about-contact {
-    margin-block-end: .5rem;
+    margin-block-end: .4rem;
   }
 
   .about-copy-email {
-    min-height: 2rem;
-    padding: .2rem .55rem;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--muted);
-    font: 500 .75rem/1.3 var(--font-mono);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--dim);
+    font-size: .82rem;
+    text-decoration: underline;
+    text-decoration-color: var(--border);
+    text-underline-offset: .28em;
     cursor: pointer;
   }
 
   .about-copy-email:is(:hover, :focus-visible) {
-    border-color: var(--blue-light);
-    background: var(--blue-wash);
-    color: var(--accent);
+    color: var(--text);
+    text-decoration-color: var(--accent);
   }
 
   .about-copy-email[data-copied="true"] {
-    border-color: var(--ok);
     color: var(--ok);
   }
 
   .about-section {
-    margin-block-start: clamp(2rem, 5vw, 3.25rem);
+    margin-block-start: clamp(2.5rem, 5.5vw, 3.75rem);
+    padding-block-start: clamp(1.6rem, 3.5vw, 2.25rem);
+    border-block-start: 1px solid var(--border);
   }
 
   .about-section h2 {
-    margin: 0 0 .85rem;
-    font: 650 clamp(1.25rem, 2vw, 1.5rem)/1.4 var(--font-display);
+    margin: 0 0 1.25rem;
+    font: 600 clamp(1.2rem, 2vw, 1.45rem)/1.4 var(--font-reading);
   }
 
   .focus-matrix,
@@ -252,99 +208,80 @@ const telemetry = [
   .focus-matrix {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1px;
-    padding: 1px;
-    background: var(--border);
+    border-block-start: 1px solid var(--border);
+    border-block-end: 1px solid var(--border);
+  }
+
+  .focus-matrix li {
+    border-block-end: 1px solid var(--border);
+  }
+
+  .focus-matrix li:nth-last-child(-n + 2) {
+    border-block-end: 0;
+  }
+
+  .focus-matrix li:nth-child(even) {
+    border-inline-start: 1px solid var(--border);
   }
 
   .focus-card {
     display: flex;
     flex-direction: column;
-    min-height: 10.5rem;
     height: 100%;
-    padding: clamp(.95rem, 2.5vw, 1.35rem);
-    background: linear-gradient(150deg, var(--blue-wash), transparent 60%), var(--surface);
+    padding: clamp(1.1rem, 2.8vw, 1.65rem);
     text-decoration: none;
   }
 
-  .focus-card:is(:hover, :focus-visible) {
-    background: linear-gradient(150deg, color-mix(in srgb, var(--blue) 28%, transparent), transparent 65%), var(--panel);
+  .focus-matrix li:nth-child(odd) .focus-card {
+    padding-inline-start: 0;
   }
 
-  .focus-card-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .focus-arrow {
-    color: var(--dim);
-    font: 500 .85rem/1 var(--font-mono);
-    transition: transform 180ms var(--motion-ease), color 180ms ease;
-  }
-
-  .focus-card:is(:hover, :focus-visible) .focus-arrow {
-    color: var(--accent);
-    transform: translate(2px, -2px);
-  }
-
-  .focus-number,
-  .focus-topics,
-  .toolchain li {
-    font: 500 .75rem/1.5 var(--font-mono);
-  }
-
-  .focus-number {
-    color: var(--blue-light);
-  }
-
-  .focus-matrix h3 {
-    margin: .55rem 0 .25rem;
-    font: 650 1.1rem/1.25 var(--font-display);
-    overflow-wrap: anywhere;
+  .focus-matrix li:nth-child(even) .focus-card {
+    padding-inline-end: 0;
   }
 
   .focus-card:is(:hover, :focus-visible) h3 {
     color: var(--accent);
   }
 
-  .focus-matrix p {
-    margin: 0 0 .55rem;
-    color: var(--muted);
-    font-size: .9rem;
+  .focus-number {
+    color: var(--dim);
+    font: 500 .82rem/1 var(--font-reading);
   }
 
-  .focus-topics {
-    margin-block-start: auto;
-    color: var(--accent);
+  .focus-matrix h3 {
+    margin: .6rem 0 .2rem;
+    font: 600 1.12rem/1.35 var(--font-reading);
+    color: var(--text);
+  }
+
+  .focus-sub {
+    color: var(--dim);
+    font: 400 .78rem/1.4 var(--font-mono);
+  }
+
+  .focus-matrix p {
+    margin: .55rem 0 0;
+    color: var(--muted);
+    font-size: .9rem;
+    line-height: 1.7;
   }
 
   .toolchain {
     display: flex;
     flex-wrap: wrap;
-    gap: .45rem;
-  }
-
-  .toolchain li {
-    padding: .38rem .65rem;
-    border: 1px solid var(--strong-border);
-    background: var(--surface);
+    gap: .4rem 1.25rem;
     color: var(--muted);
+    font: 400 .88rem/1.8 var(--font-mono);
   }
 
-  @media (min-width: 57rem) {
-    .focus-matrix {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+  .toolchain li:not(:last-child)::after {
+    content: '·';
+    margin-inline-start: 1.25rem;
+    color: var(--dim);
   }
 
-  @media (max-width: 44rem) {
-    .about-telemetry {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (max-width: 30rem) {
+  @media (max-width: 34rem) {
     .about-portrait {
       width: 4.5rem;
     }
@@ -353,8 +290,16 @@ const telemetry = [
       grid-template-columns: 1fr;
     }
 
+    .focus-matrix li:nth-child(even) {
+      border-inline-start: 0;
+    }
+
+    .focus-matrix li:nth-last-child(2) {
+      border-block-end: 1px solid var(--border);
+    }
+
     .focus-card {
-      min-height: 0;
+      padding-inline: 0;
     }
   }
 </style>
@@ -367,7 +312,7 @@ const telemetry = [
       const email = btn.dataset.copyEmail ?? '';
       try {
         await navigator.clipboard.writeText(email);
-        btn.textContent = '已复制 ✓';
+        btn.textContent = '已复制';
         btn.dataset.copied = 'true';
       } catch {
         btn.textContent = '复制失败';

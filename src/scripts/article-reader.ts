@@ -98,7 +98,7 @@ function enhanceCodeBlocks(prose: HTMLElement, announce: (message: string) => vo
 
     const lineBadge = document.createElement('span');
     lineBadge.className = 'code-lines-count';
-    lineBadge.textContent = `${lineCount} ${lineCount === 1 ? 'LINE' : 'LINES'}`;
+    lineBadge.textContent = `${lineCount} 行`;
 
     meta.append(language, lineBadge);
 
@@ -108,7 +108,7 @@ function enhanceCodeBlocks(prose: HTMLElement, announce: (message: string) => vo
     const wrapBtn = document.createElement('button');
     wrapBtn.type = 'button';
     wrapBtn.className = 'code-wrap';
-    wrapBtn.textContent = 'WRAP';
+    wrapBtn.textContent = '换行';
     wrapBtn.setAttribute('aria-pressed', 'false');
     wrapBtn.setAttribute('aria-label', `切换自动换行 · ${language.textContent} 代码`);
     wrapBtn.addEventListener('click', () => {
@@ -123,7 +123,7 @@ function enhanceCodeBlocks(prose: HTMLElement, announce: (message: string) => vo
       copy.textContent = label;
       copy.setAttribute('aria-label', `${label} · ${language.textContent} 代码`);
     };
-    setCopyLabel('COPY');
+    setCopyLabel('复制');
 
     controls.append(wrapBtn, copy);
     header.append(meta, controls);
@@ -133,12 +133,12 @@ function enhanceCodeBlocks(prose: HTMLElement, announce: (message: string) => vo
     let reset: number;
     copy.addEventListener('click', async () => {
       const copied = await writeClipboard(code.textContent ?? '');
-      setCopyLabel(copied ? 'COPIED ✓' : '重试');
+      setCopyLabel(copied ? '已复制' : '重试');
       copy.toggleAttribute('data-copied', copied);
       announce(copied ? '代码已复制' : '无法复制，请手动选择代码');
       window.clearTimeout(reset);
       reset = window.setTimeout(() => {
-        setCopyLabel('COPY');
+        setCopyLabel('复制');
         copy.removeAttribute('data-copied');
       }, 1500);
     });

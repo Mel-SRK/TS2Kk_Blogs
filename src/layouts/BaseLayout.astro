@@ -50,9 +50,9 @@ const jsonLd = structuredData ?? defaultSchema;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#121211" />
+    <meta name="theme-color" content="#121210" />
     <style is:inline>
-      html { background-color: var(--bg, #121211); }
+      html { background-color: var(--bg, #121210); }
     </style>
     <script is:inline>
       try {
@@ -86,9 +86,8 @@ const jsonLd = structuredData ?? defaultSchema;
     <header class="site-header" data-site-header>
       <div class="container header-inner">
         <a class="wordmark" href={pathTo()} aria-label="TS2Kk Blog 首页" aria-current={active === 'home' ? 'page' : undefined}>
-          <span class="wordmark-mark" aria-hidden="true"></span>
           <span class="wordmark-name">TS2Kk</span>
-          <span class="wordmark-edition" aria-hidden="true">REV.03 / BINARY &amp; LINUX</span>
+          <span class="wordmark-note" aria-hidden="true">技术笔记与题解</span>
         </a>
         <nav class="site-nav" aria-label="主导航">
           {links.map(({ key, href, label }) => (
@@ -101,22 +100,22 @@ const jsonLd = structuredData ?? defaultSchema;
         <a
           class="header-search-hint"
           href={searchPath}
-          aria-label="打开命令面板或搜索文章"
+          aria-label="打开全站检索"
           aria-keyshortcuts="Control+K Meta+K Control+/ Meta+/"
           data-site-search
           data-open-command
         >
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 20 20" fill="none">
-            <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.75" />
-            <path d="M13.5 13.5 17.5 17.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none">
+            <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.6" />
+            <path d="M13.5 13.5 17.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
           </svg>
           <span>检索</span>
           <kbd aria-hidden="true" data-cmd-kbd>Ctrl+K</kbd>
         </a>
         <a class="rss-link" href={pathTo('rss.xml')} aria-label="RSS 订阅">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none">
             <circle cx="4" cy="16" r="1.35" fill="currentColor" />
-            <path d="M3.6 10a6.4 6.4 0 0 1 6.4 6.4M3.6 4.5a11.9 11.9 0 0 1 11.9 11.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M3.6 10a6.4 6.4 0 0 1 6.4 6.4M3.6 4.5a11.9 11.9 0 0 1 11.9 11.9" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" />
           </svg>
           <span>RSS</span>
         </a>
@@ -128,27 +127,27 @@ const jsonLd = structuredData ?? defaultSchema;
     <footer class="site-footer">
       <div class="container footer-inner">
         <div class="footer-brand">
-          <p class="footer-title">© {new Date().getUTCFullYear()} {siteName}</p>
+          <p class="footer-title">{siteName}</p>
           <p>{siteProfile.bio}</p>
-          <p class="footer-colophon">Astro Static · Cobalt Instrument REV.03</p>
+          <p class="footer-colophon">© {new Date().getUTCFullYear()} {siteProfile.name} · 以 Astro 静默构建</p>
         </div>
         <nav class="footer-directory" aria-labelledby="footer-directory-title">
-          <p class="footer-title" id="footer-directory-title">站点目录</p>
+          <p class="footer-title" id="footer-directory-title">目录</p>
           <ul role="list">
             <li><a href={archivePath}>全部文章</a></li>
-            <li><a href={pathTo(`posts/?category=${encodeURIComponent('技术')}`)}>技术文章</a></li>
-            <li><a href={pathTo('posts/?category=Write-ups')}>CTF Write-ups</a></li>
+            <li><a href={pathTo(`posts/?category=${encodeURIComponent('技术')}`)}>技术笔记</a></li>
+            <li><a href={pathTo('posts/?category=Write-ups')}>CTF 题解</a></li>
             <li><a href={pathTo('about/')}>关于作者</a></li>
           </ul>
         </nav>
         <nav class="footer-connect" aria-labelledby="footer-connect-title">
-          <p class="footer-title" id="footer-connect-title">联系与订阅</p>
+          <p class="footer-title" id="footer-connect-title">联络与订阅</p>
           <ul role="list">
-            <li><a href={siteProfile.githubUrl}>GitHub @{siteProfile.githubHandle}</a></li>
+            <li><a href={siteProfile.githubUrl}>GitHub</a></li>
             <li><a href={`mailto:${siteProfile.email}`}>Email</a></li>
             <li><a href={pathTo('rss.xml')}>RSS 订阅</a></li>
-            <li><a href={pathTo('sitemap.xml')}>Sitemap</a></li>
-            <li><a href="#top"><span aria-hidden="true">↑</span> 回到顶部</a></li>
+            <li><a href={pathTo('sitemap.xml')}>站点地图</a></li>
+            <li><a href="#top"><span aria-hidden="true">↑</span> 返回页首</a></li>
           </ul>
         </nav>
       </div>
