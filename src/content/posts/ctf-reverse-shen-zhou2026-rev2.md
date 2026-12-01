@@ -1,6 +1,6 @@
 ---
 title: 神舟2026 rev2 Writeup
-description: 赣网杯 的 Reverse 解题笔记。
+description: 逆向神舟 2026 PE32 题目 rev2，定位运行时自修改密钥补丁与相邻字节变换校验逻辑并还原 flag。
 pubDate: '2026-10-31'
 category: Write-ups
 tags:
@@ -8,13 +8,12 @@ tags:
 - Reverse
 - Writeup
 - 赣网杯
+cover: observatory
 ---
-
-## rev2
 
 2026 赣网杯线上预选赛 Reverse，200 分。PE32，节表被改得乱七八糟（节名 `TJA!`，入口 `0x408b70`）。
 
-### 思路
+## 思路
 
 `strings` 能看到 `input your flag:`、` is wrong!`、`Congratulations,you found it!!!`，还有一段像密钥的字符串 `gvab9f21ckzyqx9d6d2q5ujip8ddkbdr`。
 
@@ -31,7 +30,7 @@ b[i] = b[i] ^ b[j]  (用新的 b[j])
 
 反推的时候先把目标异或密钥，再按 `b[i] = t[i] ^ t[j]`、`b[j] = t[j] - b[i]` 还原每一对。
 
-### exp
+## exp
 
 ```python
 import struct
@@ -57,19 +56,19 @@ print(bytes(p).decode())
 
 输出 `bac80acc1da24aa47b6a30f5ef683345`，在 wine 里实跑打印 `Congratulations,you found it!!!`。
 
-### 关键点
+## 关键点
 
 - 密钥的第 7 位必须在运行时改，静态读到的 `'1'` 是错的。
 - 旧 wineprefix 坏过（`userdef.reg is not a valid registry file`），新建前缀（`WINEPREFIX=$PWD/wp2 wineboot -u`）才能跑。
 - 二进制只校验 32 个字符，`flag{}` 是平台包装。
 
-### flag
+## flag
 
 ```
 flag{bac80acc1da24aa47b6a30f5ef683345}
 ```
 
-### 相关
+## 相关
 
 - [神舟2026-rev1](../ctf-reverse-shen-zhou2026-rev1/)
 - UPX脱壳

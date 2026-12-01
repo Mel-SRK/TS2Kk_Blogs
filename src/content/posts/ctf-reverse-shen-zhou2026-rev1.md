@@ -1,6 +1,6 @@
 ---
 title: 神舟2026 rev1 Writeup
-description: 赣网杯 的 Reverse 解题笔记。
+description: 分析神舟 2026 逆向题 rev1 中展开的 32 轮 TEA 加密流程，通过 Unicorn 对拍确认轮数与字节序后逆向解密。
 pubDate: '2026-10-31'
 category: Write-ups
 tags:
@@ -8,13 +8,12 @@ tags:
 - Reverse
 - Writeup
 - 赣网杯
+cover: observatory
 ---
-
-## rev1
 
 2026 赣网杯线上预选赛 Reverse，100 分。附件是一个 7 KB 的 PE32，用 wine 跑起来会要求输入 flag。
 
-### 思路
+## 思路
 
 `0x401150` 是主函数。`scanf("%63s")` 读到 `[ebp-0x44]`，长度必须 16，然后按 8 字节一块送进 `0x401000`，结果和 `.rdata:0x4020f4` 起的 16 字节比对，相等就打印 `Your flag is right!`。
 
@@ -24,12 +23,12 @@ tags:
 
 目标密文在文件偏移 0x10f4：`8bdae4ef ac08b65e 23de5385 1a77675e`。
 
-### 关键点
+## 关键点
 
 - 每个 8 字节块按大端拆成两个 32 位字解密，结果按小端写回，字节序搞反会得到一串看着像乱码的 ASCII。
 - 二进制只认 16 字节内层值，`flag{}` 是平台要求的包装。内层在 wine 里实跑确认过。
 
-### exp
+## exp
 
 ```python
 import struct
@@ -58,13 +57,13 @@ print(out.decode())
 
 输出 `oac6dabo3cdac95b`。
 
-### flag
+## flag
 
 ```
 flag{oac6dabo3cdac95b}
 ```
 
-### 相关
+## 相关
 
 - [神舟2026-rev2](../ctf-reverse-shen-zhou2026-rev2/)
 - [神舟2026-reused_chalk](../ctf-crypto-shen-zhou2026-reused-chalk/)

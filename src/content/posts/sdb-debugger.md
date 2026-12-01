@@ -1,9 +1,15 @@
 ---
 title: SDB 调试器开发笔记
-description: '用 C 开发一个 x86_64 Linux 调试器的笔记，记录子进程跟踪、单步、软件断点、命令循环和 CMake 构建。'
+description: 用 C 语言从零实现 x86_64 Linux 调试器，记录 ptrace 进程跟踪、INT3 软件断点、单步执行与命令循环设计。
 pubDate: '2026-01-01'
 category: 技术
-tags: [开发, C, 调试器, ptrace, SDB]
+tags:
+- Linux
+- C
+- 调试器
+- ptrace
+- 开发
+cover: terminal
 ---
 
 ## 1. 原理
@@ -299,8 +305,9 @@ add_executable(sdb
 target_include_directories(sdb PRIVATE ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(sdb PRIVATE ${READLINE_LIB})
 
-# 测试用目标程序
+# 测试用目标程序，关闭 PIE 方便直接填固定地址下断点
 add_executable(demo demo.c)
+target_link_options(demo PRIVATE -no-pie)
 ```
 
 编译运行：
@@ -314,10 +321,11 @@ cmake -B build && cmake --build build
 
 ### PIE 地址随机化
 
-启用 PIE 时，二进制的加载基址可能随启动而变，直接填反汇编里的偏移会找不到指令：
+现代发行版默认开启 PIE，每次运行二进制的加载基址都会变，直接写死反汇编出来的偏移会找不到指令：
 
 ```bash
 file ./demo                     # 看是 pie executable 还是 executable
+gcc -no-pie -o demo demo.c      # 测试阶段直接关掉 PIE
 cat /proc/<pid>/maps            # 开启 PIE 时需要从 maps 里算实际加载基址
 ```
 
@@ -331,6 +339,9 @@ cat /proc/sys/kernel/yama/ptrace_scope
 # 1: 只允许父进程 trace 子进程（常见默认值）
 # 2: 仅 root
 # 3: 禁用 ptrace
+
+# 临时放宽
+echo 0 | sudo tee /proc/sys/kernel/yama/ptrace_scope
 ```
 
 ### 同一进程只能有一个 tracer

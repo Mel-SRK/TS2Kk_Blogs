@@ -8,6 +8,7 @@ TS2Kk 的中文技术博客，记录二进制安全、逆向工程、Linux 底�
 
 ## 精选文章
 
+- [沙箱机制详解（Linux）](https://mel-srk.github.io/TS2Kk_Blogs/posts/linux-sandbox-seccomp/) — 系统梳理 Linux 沙箱栈（seccomp BPF、capabilities、namespaces、Landlock 与 LSM）的原理、绕过边界与审计实测。
 - [神舟2026 epitaph Writeup](https://mel-srk.github.io/TS2Kk_Blogs/posts/ctf-reverse-shen-zhou2026-epitaph/) — 字节码虚拟机逆向分析、Unicorn 对拍与 Z3 约束求解记录。
 - [SDB 调试器开发笔记](https://mel-srk.github.io/TS2Kk_Blogs/posts/sdb-debugger/) — 从 `ptrace` 与软件断点讲起，用 C 实现一个 x86_64 Linux 调试器。
 

@@ -38,7 +38,7 @@ const tracks = [
   },
   {
     label: '技术与系统原理',
-    sub: 'ELF、ABI 与 ptrace',
+    sub: '沙箱、ABI、ELF 与 ptrace',
     href: pathTo(`posts/?category=${encodeURIComponent('技术')}`),
     count: stats.techCount,
   },
@@ -56,10 +56,11 @@ const tracks = [
   },
 ];
 
-const systemsSeries = homepagePosts.filter((post) => post.data.category === '技术').slice(0, 4);
+const systemsSeries = homepagePosts.filter((post) => post.data.category === '技术').slice(0, 6);
 const ganwangSeries = homepagePosts
   .filter((post) => post.data.tags.some((t) => normalizeTag(t) === '赣网杯'))
-  .slice(0, 4);
+  .sort((a, b) => Number(b.id === 'ctf-shen-zhou2026-summary') - Number(a.id === 'ctf-shen-zhou2026-summary'))
+  .slice(0, 6);
 ---
 
 <BaseLayout title={siteName} active="home">
@@ -210,7 +211,7 @@ const ganwangSeries = homepagePosts
             <h3>系统与底层原理</h3>
             <a class="animated-underline" href={pathTo(`posts/?category=${encodeURIComponent('技术')}`)}>查看全部</a>
           </div>
-          <p class="series-desc">围绕 x86_64 Linux 可执行文件、内存布局、I/O 与调试器开发的系统笔记。</p>
+          <p class="series-desc">围绕 Linux 沙箱、ABI、ELF、内存布局、调试器开发与桌面环境的系统笔记。</p>
           <ol class="series-list" role="list">
             {systemsSeries.map((post) => (
               <li>
