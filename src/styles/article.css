@@ -68,7 +68,6 @@
 }
 
 .article-wip-banner {
-  max-width: 53rem;
   margin-block-end: 1.75rem;
   padding: .65rem 1.05rem;
   border-inline-start: 2px solid var(--warn);
@@ -118,7 +117,7 @@
 /* Restrained Archival Code Frames */
 .code-frame {
   min-width: 0;
-  margin-block: 1.6rem;
+  margin-block: 1.05rem;
   border: 1px solid var(--border);
   background: var(--surface);
 }
@@ -128,11 +127,11 @@
   align-items: center;
   justify-content: space-between;
   gap: .75rem;
-  padding: .35rem .75rem .35rem 1rem;
+  padding: .24rem .7rem .24rem .85rem;
   border-block-end: 1px solid var(--border);
   background: color-mix(in srgb, var(--panel) 55%, var(--bg));
   color: var(--dim);
-  font-size: .75rem;
+  font-size: .72rem;
 }
 
 .code-meta {
@@ -202,9 +201,9 @@
   position: relative;
   display: inline-block;
   width: 100%;
-  min-height: 1.7em;
+  min-height: 1.55em;
   vertical-align: top;
-  padding-inline-start: 2.65rem;
+  padding-inline-start: 2.35rem;
 }
 
 .article-page .code-frame.has-line-numbers pre code > .line::before {
@@ -213,7 +212,7 @@
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 0;
-  width: 1.95rem;
+  width: 1.75rem;
   text-align: end;
   color: color-mix(in srgb, var(--dim) 55%, transparent);
   font-variant-numeric: tabular-nums;
@@ -267,7 +266,7 @@
 
 .article-page .reading-prose blockquote {
   --callout-color: var(--accent);
-  padding: .85em 1.25em;
+  padding: .6em 1em;
   border-inline-start-color: var(--callout-color);
   background: linear-gradient(90deg, var(--blue-wash), transparent);
 }
@@ -400,7 +399,7 @@ body:has(.image-lightbox[open]) {
   }
 }
 
-@media (max-width: 49rem) {
+@media (max-width: 58rem) {
   .article-contents:has([data-contents-toggle]:not([hidden])) [data-contents-list]:not([hidden]) {
     max-block-size: min(18rem, 45svh);
     margin-block-start: .65rem;

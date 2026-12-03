@@ -20,8 +20,9 @@ const stats = getSiteStats(posts);
 const featured = homepagePosts.find((post) => post.data.featured) ?? homepagePosts[0];
 const recent = homepagePosts.filter((post) => post.id !== featured?.id && !isWipPost(post)).slice(0, 5);
 const latestDate = stats.latestDate;
-const coverSizes = '(max-width: 700px) min(calc(112vw - max(2.24rem, 10.08vw)), 32rem), clamp(472px, 49.56vw, 642px)';
-const coverAvif = [656, 900, 1200].map((width) => `${pathTo(`images/ts2kk-cover-${width}.avif`)} ${width}w`).join(', ');
+const coverSizes = '(max-width: 700px) 92vw, 760px';
+const coverAvif = [900, 1200, 1440].map((width) => `${pathTo(`images/ts2kk-cover-${width}.avif`)} ${width}w`).join(', ');
+const coverWebp = `${pathTo('images/ts2kk-cover-small.webp')} 700w, ${pathTo('images/ts2kk-cover.webp')} 1200w, ${pathTo('images/ts2kk-cover-1440.webp')} 1440w`;
 const tagHref = (tag: string) => pathTo(`posts/?tag=${encodeURIComponent(tag)}`);
 const taggedPosts = posts.map(({ data }) => new Set(data.tags.map(normalizeTag)));
 const countTaggedPosts = (...tags: string[]) => {
@@ -66,32 +67,39 @@ const ganwangSeries = homepagePosts
 <BaseLayout title={siteName} active="home">
   <div class="container publication">
     <section class="home-cover" aria-labelledby="home-title" data-cover-stage>
-      <div class="cover-stage">
-        <div class="cover-ink cobalt-shape" aria-hidden="true"></div>
-        <div class="cover-foreground">
-          <p class="cover-epigraph">
-            <span>{siteProfile.bio}</span>
-            {latestDate && (
-              <span class="cover-updated">
-                更新于 <time datetime={latestDate.toISOString().slice(0, 10)}>{formatDate(latestDate)}</time>
-              </span>
-            )}
-          </p>
-          <h1 id="home-title" aria-label={siteName}>TS2Kk</h1>
-          <picture class="cover-art">
-            <source type="image/avif" srcset={coverAvif} sizes={coverSizes} />
-            <img
-              src={pathTo('images/ts2kk-cover.webp')}
-              srcset={`${pathTo('images/ts2kk-cover-small.webp')} 700w, ${pathTo('images/ts2kk-cover.webp')} 1200w`}
-              sizes={coverSizes}
-              alt="由 TS2Kk 头像衍生的钴蓝色石雕剪影"
-              width="1200"
-              height="1200"
-              fetchpriority="high"
-            />
-          </picture>
+      <div class="cover-board">
+        <div class="cover-stage">
+          <div class="cover-ink cobalt-shape" aria-hidden="true">
+            <span class="cover-ink-sheen"></span>
+          </div>
+          <span class="cover-grain" aria-hidden="true"></span>
+          <span class="cover-shade" aria-hidden="true"></span>
+          <div class="cover-foreground">
+            <h1 id="home-title" aria-label={siteName}>TS2Kk</h1>
+            <picture class="cover-art">
+              <source type="image/avif" srcset={coverAvif} sizes={coverSizes} />
+              <img
+                src={pathTo('images/ts2kk-cover-1440.webp')}
+                srcset={coverWebp}
+                sizes={coverSizes}
+                alt="由 TS2Kk 头像衍生的钴蓝色石雕剪影"
+                width="1440"
+                height="1440"
+                fetchpriority="high"
+              />
+            </picture>
+          </div>
+          <span class="cover-rim" aria-hidden="true"></span>
         </div>
       </div>
+      <p class="cover-epigraph">
+        <span>{siteProfile.bio}</span>
+        {latestDate && (
+          <span class="cover-updated">
+            更新于 <time datetime={latestDate.toISOString().slice(0, 10)}>{formatDate(latestDate)}</time>
+          </span>
+        )}
+      </p>
       <div class="cover-actions">
         <a class="cover-enter" href={pathTo('posts/')}>
           <span>浏览全部文章</span>
@@ -248,31 +256,83 @@ const ganwangSeries = homepagePosts
 
 <script>
   const stage = document.querySelector<HTMLElement>('[data-cover-stage]');
-  const motionOk = matchMedia('(prefers-reduced-motion: no-preference) and (pointer: fine)');
+  const motionOk = matchMedia('(prefers-reduced-motion: no-preference)');
+  const finePointer = matchMedia('(pointer: fine)');
 
   if (stage && motionOk.matches) {
-    let raf = 0;
-    let targetX = 0;
-    let targetY = 0;
+    const sheen = stage.querySelector<HTMLElement>('.cover-ink-sheen');
+    sheen?.addEventListener('animationend', () => {
+      stage.classList.remove('cover-sheen-active');
+    });
 
-    const apply = () => {
-      raf = 0;
-      stage.style.setProperty('--mx', targetX.toFixed(3));
-      stage.style.setProperty('--my', targetY.toFixed(3));
+    const state = {
+      mx: 0, my: 0, px: 68, py: 38, active: 0,
+      tmx: 0, tmy: 0, tpx: 68, tpy: 38, tActive: 0,
+    };
+    let raf = 0;
+
+    const writeVars = () => {
+      stage.style.setProperty('--mx', state.mx.toFixed(4));
+      stage.style.setProperty('--my', state.my.toFixed(4));
+      stage.style.setProperty('--px', `${state.px.toFixed(2)}%`);
+      stage.style.setProperty('--py', `${state.py.toFixed(2)}%`);
+      stage.style.setProperty('--cover-active', state.active.toFixed(4));
     };
 
-    stage.addEventListener('pointermove', (event) => {
-      const rect = stage.getBoundingClientRect();
-      targetX = ((event.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * 2;
-      targetY = ((event.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * 2;
-      if (!raf) raf = requestAnimationFrame(apply);
-    }, { passive: true });
+    const tick = () => {
+      raf = 0;
+      const k = 0.085;
+      state.mx += (state.tmx - state.mx) * k;
+      state.my += (state.tmy - state.my) * k;
+      state.px += (state.tpx - state.px) * 0.11;
+      state.py += (state.tpy - state.py) * 0.11;
+      state.active += (state.tActive - state.active) * 0.09;
 
-    stage.addEventListener('pointerleave', () => {
-      targetX = 0;
-      targetY = 0;
-      if (!raf) raf = requestAnimationFrame(apply);
-    });
+      writeVars();
+
+      const delta =
+        Math.abs(state.tmx - state.mx) +
+        Math.abs(state.tmy - state.my) +
+        Math.abs(state.tActive - state.active) +
+        Math.abs(state.tpx - state.px) * 0.01 +
+        Math.abs(state.tpy - state.py) * 0.01;
+
+      if (delta > 0.0012) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        state.mx = state.tmx;
+        state.my = state.tmy;
+        state.px = state.tpx;
+        state.py = state.tpy;
+        state.active = state.tActive;
+        writeVars();
+      }
+    };
+
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+
+    if (finePointer.matches) {
+      stage.addEventListener('pointermove', (event) => {
+        const rect = stage.getBoundingClientRect();
+        const rx = Math.max(0, Math.min(1, (event.clientX - rect.left) / Math.max(rect.width, 1)));
+        const ry = Math.max(0, Math.min(1, (event.clientY - rect.top) / Math.max(rect.height, 1)));
+        state.tmx = (rx - 0.5) * 2;
+        state.tmy = (ry - 0.5) * 2;
+        state.tpx = rx * 100;
+        state.tpy = ry * 100;
+        state.tActive = 1;
+        schedule();
+      }, { passive: true });
+
+      stage.addEventListener('pointerleave', () => {
+        state.tmx = 0;
+        state.tmy = 0;
+        state.tActive = 0;
+        schedule();
+      });
+    }
   }
 
   for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-copy-text]')) {

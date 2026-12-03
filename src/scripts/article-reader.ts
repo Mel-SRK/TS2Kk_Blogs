@@ -260,8 +260,13 @@ function observeReadingPosition(article: HTMLElement, prose: HTMLElement) {
   function update() {
     frame = undefined;
     const viewport = window.innerHeight;
+    const scroller = document.scrollingElement;
+    const scrollTop = scroller?.scrollTop ?? window.scrollY;
     const proseBounds = prose.getBoundingClientRect();
-    const nextRatio = Math.max(0, Math.min(1, (viewport - proseBounds.top) / Math.max(proseBounds.height, 1)));
+    const readableEnd = proseBounds.bottom + scrollTop - viewport;
+    const maxScroll = scroller ? scroller.scrollHeight - scroller.clientHeight : 0;
+    const denominator = readableEnd > 0 ? readableEnd : maxScroll;
+    const nextRatio = denominator > 0 ? Math.max(0, Math.min(1, scrollTop / denominator)) : 0;
     if (progress && nextRatio !== ratio) {
       ratio = nextRatio;
       progress.style.transform = `scaleX(${ratio})`;
@@ -270,8 +275,7 @@ function observeReadingPosition(article: HTMLElement, prose: HTMLElement) {
     if (!directory || !indicator) return;
 
     const readingLine = Math.min(136, viewport * .23);
-    const scroller = document.scrollingElement;
-    const atBottom = scroller && scroller.scrollTop > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+    const atBottom = scroller && scrollTop > 0 && scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
     let next: HTMLAnchorElement | undefined;
 
     for (const { link, heading } of sections) {
@@ -314,7 +318,7 @@ function observeReadingPosition(article: HTMLElement, prose: HTMLElement) {
   }
 
   if (toggle && list) {
-    const mobile = matchMedia('(max-width: 49rem)');
+    const mobile = matchMedia('(max-width: 58rem)');
     const setOpen = (open: boolean) => {
       toggle.setAttribute('aria-expanded', String(open));
       toggle.textContent = open ? '收起目录' : `展开 ${sections.length} 节`;

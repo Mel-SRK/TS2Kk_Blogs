@@ -10,7 +10,7 @@ const homePath = pathTo();
 const navPaths = [homePath, pathTo('posts/'), pathTo('about/')];
 ---
 
-<link rel="expect" href={isHome ? '#profile-name' : '#main'} blocking="render" media="(prefers-reduced-motion: no-preference)" />
+<link rel="expect" href={isHome ? '#profile-name' : '#site-header'} blocking="render" media="(prefers-reduced-motion: no-preference)" />
 <script define:vars={{ isHome, homePath, navPaths }}>
   const root = document.documentElement;
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
@@ -23,16 +23,60 @@ const navPaths = [homePath, pathTo('posts/'), pathTo('about/')];
     const referrer = document.referrer && new URL(document.referrer);
     if (navigation?.type !== 'reload' && referrer && referrer.origin === location.origin && referrer.pathname.startsWith(homePath)) return;
     root.classList.add('cover-arrival');
+    window.addEventListener('DOMContentLoaded', () => {
+      const ink = document.querySelector('.cover-ink');
+      const clearArrival = () => root.classList.remove('cover-arrival');
+      ink?.addEventListener('animationend', (event) => {
+        if (event.animationName === 'poster-open') clearArrival();
+      }, { once: true });
+      window.setTimeout(clearArrival, 950);
+    }, { once: true });
   }
 
   openCover();
 
+  if (isHome) {
+    let sheenTimer;
+    document.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target?.closest?.('a[href]');
+      if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+      const destination = new URL(link.href);
+      if (destination.origin !== location.origin || destination.pathname !== homePath || destination.search || destination.hash) return;
+
+      event.preventDefault();
+      if (window.scrollY > 8) {
+        window.scrollTo({ top: 0, behavior: motion.matches ? 'smooth' : 'auto' });
+      }
+      if (!motion.matches) return;
+      const cover = document.querySelector('[data-cover-stage]');
+      if (!cover) return;
+      window.clearTimeout(sheenTimer);
+      cover.classList.remove('cover-sheen-active');
+      void cover.offsetWidth;
+      cover.classList.add('cover-sheen-active');
+      sheenTimer = window.setTimeout(() => {
+        cover.classList.remove('cover-sheen-active');
+      }, 720);
+    });
+  }
+
   if (nativeNavigation) {
     if (isHome) {
       window.addEventListener('pageswap', (event) => {
-        if (!event.viewTransition || !root.classList.contains('cover-arrival')) return;
+        if (!event.viewTransition) return;
+        const cover = document.querySelector('[data-cover-stage]');
+        if (cover instanceof HTMLElement) {
+          cover.classList.remove('cover-sheen-active');
+          cover.style.setProperty('--mx', '0');
+          cover.style.setProperty('--my', '0');
+          cover.style.setProperty('--cover-active', '0');
+        }
+        if (!root.classList.contains('cover-arrival')) return;
         const ink = document.querySelector('.cover-ink');
-        if (ink && Number(getComputedStyle(ink).getPropertyValue('--poster-opening')) < 1) {
+        const raw = ink ? getComputedStyle(ink).getPropertyValue('--poster-opening').trim() : '';
+        const progress = raw === '' ? 1 : Number(raw);
+        if (Number.isFinite(progress) && progress < 1) {
           event.viewTransition.skipTransition();
         }
       });
@@ -43,8 +87,12 @@ const navPaths = [homePath, pathTo('posts/'), pathTo('about/')];
       root.classList.remove('cover-arrival');
       const sourceUrl = Reflect.get(window, 'navigation')?.activation?.from?.url || document.referrer;
       const source = sourceUrl && new URL(sourceUrl);
-      root.dataset.cobaltMotion = isHome ? 'expand'
-        : source && source.origin === location.origin && source.pathname === homePath ? 'fold' : 'slide';
+      const fromHome = Boolean(source && source.origin === location.origin && source.pathname === homePath);
+      if (isHome && fromHome) {
+        root.dataset.cobaltMotion = 'stay';
+        return;
+      }
+      root.dataset.cobaltMotion = isHome ? 'expand' : fromHome ? 'fold' : 'slide';
     });
   } else {
     const prefetched = new Set();

@@ -5,11 +5,24 @@
 }
 
 .home-cover {
-  --cover-control-offset: clamp(1.5rem, 3.4vw, 2.75rem);
+  --cover-pad-top: clamp(.9rem, 2vw, 1.5rem);
+  --cover-pad-bottom: clamp(1.2rem, 2.4vw, 1.8rem);
+  --cover-control-offset: clamp(1.5rem, 3.4vw, 2.5rem);
+  --board-inset: clamp(1.25rem, 2.4vw, 2.1rem);
   --mx: 0;
   --my: 0;
+  --px: 68%;
+  --py: 38%;
+  --cover-active: 0;
+  --h1-base-y: -56%;
   position: relative;
+  padding-block: var(--cover-pad-top) var(--cover-pad-bottom);
   border-block-end: 1px solid var(--border);
+  perspective: 1450px;
+}
+
+.cover-board {
+  position: relative;
 }
 
 .cover-stage {
@@ -19,12 +32,73 @@
   isolation: isolate;
   height: var(--cover-height);
   overflow: hidden;
+  background: linear-gradient(145deg, #191816 0%, #141311 58%, #11100e 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(239 234 224 / .045),
+    inset 0 -1px 0 rgb(0 0 0 / .45),
+    0 12px 32px rgb(0 0 0 / .28);
 }
 
 .cover-ink {
   position: absolute;
   inset: 0 0 0 var(--cover-ink-start);
-  background: var(--blue);
+  background: linear-gradient(162deg, #263bc4 0%, #2235b2 56%, #1c2d9c 100%);
+  overflow: hidden;
+}
+
+.cover-ink-sheen,
+.cover-grain,
+.cover-shade,
+.cover-rim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cover-ink-sheen {
+  background: linear-gradient(
+    114deg,
+    transparent 24%,
+    rgb(239 234 224 / .06) 42%,
+    rgb(239 234 224 / .2) 50%,
+    rgb(239 234 224 / .06) 58%,
+    transparent 76%
+  );
+  opacity: 0;
+  transform: translate3d(-115%, 0, 0);
+}
+
+.cover-grain {
+  z-index: 0;
+  opacity: .12;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+.cover-shade {
+  z-index: 0;
+  background: linear-gradient(
+    calc(138deg + var(--mx) * 26deg),
+    rgb(239 234 224 / calc(.015 + var(--cover-active) * .025)) 0%,
+    transparent 48%,
+    rgb(8 10 20 / calc(.08 + var(--cover-active) * .12)) 100%
+  );
+}
+
+.cover-rim {
+  z-index: 5;
+  padding: 1px;
+  background: radial-gradient(
+    420px circle at var(--px) var(--py),
+    rgb(239 234 224 / calc(.08 + var(--cover-active) * .18)),
+    rgb(239 234 224 / .045) 45%,
+    rgb(239 234 224 / .035) 75%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
 }
 
 .cover-foreground {
@@ -36,9 +110,9 @@
 
 .cover-epigraph {
   position: absolute;
-  z-index: 3;
-  inset-block-start: clamp(1.6rem, 4.4vw, 3.3rem);
-  inset-inline-start: 0;
+  z-index: 6;
+  inset-block-start: calc(var(--cover-pad-top) + clamp(1.5rem, 3.8vw, 2.75rem));
+  inset-inline-start: var(--board-inset);
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -47,6 +121,7 @@
   color: var(--muted);
   font: 400 clamp(.82rem, 1.1vw, .9rem)/1.5 var(--font-reading);
   letter-spacing: .04em;
+  pointer-events: none;
 }
 
 .cover-updated {
@@ -61,8 +136,8 @@
 
 .cover-actions {
   position: absolute;
-  z-index: 3;
-  inset: auto auto var(--cover-control-offset) 0;
+  z-index: 6;
+  inset: auto auto calc(var(--cover-pad-bottom) + var(--cover-control-offset)) var(--board-inset);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -119,6 +194,35 @@
   text-decoration-color: var(--accent);
 }
 
+.cover-stage h1 {
+  position: absolute;
+  z-index: 1;
+  inset: 49% auto auto var(--board-inset);
+  transform: translateY(var(--h1-base-y));
+  margin: 0;
+  color: var(--text);
+  font: 900 clamp(8.2rem, 18vw, 15.8rem)/.78 "Barlow Condensed", var(--font-display);
+  letter-spacing: -.022em;
+  white-space: nowrap;
+}
+
+.cover-art {
+  position: absolute;
+  z-index: 2;
+  inset: auto .4% -17% auto;
+  display: block;
+  width: auto;
+  height: 117%;
+  aspect-ratio: 1;
+}
+
+.cover-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .cover-arrival .cover-ink {
     --ink-top: calc(94% - (94% - var(--cobalt-slant)) * var(--poster-opening));
@@ -160,9 +264,30 @@
     animation: poster-sculpture-settle var(--poster-duration) var(--poster-ease) backwards;
   }
 
+  .cover-board {
+    transform:
+      rotateY(calc(var(--mx) * 1.8deg))
+      rotateX(calc(var(--my) * -1.2deg));
+  }
+
+  .cover-stage {
+    box-shadow:
+      inset 0 1px 0 rgb(239 234 224 / calc(.045 + var(--cover-active) * .03)),
+      inset 0 -1px 0 rgb(0 0 0 / .48),
+      calc(var(--mx) * -12px) calc(var(--my) * -8px + 14px) 36px rgb(0 0 0 / calc(.26 + var(--cover-active) * .32)),
+      calc(var(--mx) * -4px) calc(var(--my) * -3px + 4px) 12px rgb(0 0 0 / calc(.16 + var(--cover-active) * .18));
+  }
+
   .cover-art {
-    transform: translate3d(calc(var(--mx) * -5px), calc(var(--my) * -3px), 0);
-    transition: transform 420ms cubic-bezier(.22, 1, .36, 1);
+    transform: translate3d(
+      calc(var(--mx) * -5px),
+      calc(var(--my) * -3px),
+      0
+    );
+  }
+
+  .cover-sheen-active .cover-ink-sheen {
+    animation: cover-sheen-sweep 640ms cubic-bezier(.22, 1, .36, 1) both;
   }
 
   .cover-foreground {
@@ -175,6 +300,23 @@
 
   .cobalt-traveling .cover-foreground {
     z-index: 2;
+  }
+}
+
+@keyframes cover-sheen-sweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-115%, 0, 0);
+  }
+  18% {
+    opacity: 1;
+  }
+  82% {
+    opacity: .9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(115%, 0, 0);
   }
 }
 
@@ -191,35 +333,6 @@
 @keyframes poster-sculpture-settle {
   from { transform: translate3d(3%, .6%, 0) scale(1.02); }
   to { transform: none; }
-}
-
-.cover-stage h1 {
-  position: absolute;
-  z-index: 1;
-  inset: 49% auto auto 0;
-  transform: translateY(-56%);
-  margin: 0;
-  color: var(--text);
-  font: 900 clamp(8.5rem, 18.8vw, 16.4rem)/.78 "Barlow Condensed", var(--font-display);
-  letter-spacing: -.022em;
-  white-space: nowrap;
-}
-
-.cover-art {
-  position: absolute;
-  z-index: 2;
-  inset: auto .4% -17% auto;
-  display: block;
-  width: auto;
-  height: 117%;
-  aspect-ratio: 1;
-}
-
-.cover-art img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
 }
 
 /* Quiet Editorial Author Bar */
@@ -682,10 +795,33 @@
 }
 
 @media (max-width: 700px) {
+  .home-cover {
+    --h1-base-y: 0%;
+    --board-inset: 0px;
+    --cover-pad-top: 0px;
+    --cover-pad-bottom: 0px;
+    padding-block: 0;
+  }
+
+  .cover-board {
+    transform: none;
+  }
+
+  .cover-stage {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .cover-shade,
+  .cover-rim {
+    display: none;
+  }
+
   .cover-stage h1 {
     z-index: 3;
     inset: 2.8rem auto auto 0;
     transform: none;
+    text-shadow: none;
     font-size: clamp(6.2rem, 30vw, 11.2rem);
   }
 

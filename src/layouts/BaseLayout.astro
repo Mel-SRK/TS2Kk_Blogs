@@ -53,6 +53,9 @@ const jsonLd = structuredData ?? defaultSchema;
     <meta name="theme-color" content="#121210" />
     <style is:inline>
       html { background-color: var(--bg, #121210); }
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition { navigation: auto; }
+      }
     </style>
     <script is:inline>
       try {
@@ -83,7 +86,7 @@ const jsonLd = structuredData ?? defaultSchema;
   <body>
     <span class="top-anchor" id="top" tabindex="-1"></span>
     <a class="skip-link" href="#main">跳到正文</a>
-    <header class="site-header" data-site-header>
+    <header class="site-header" id="site-header" data-site-header>
       <div class="container header-inner">
         <a class="wordmark" href={pathTo()} aria-label="TS2Kk Blog 首页" aria-current={active === 'home' ? 'page' : undefined}>
           <span class="wordmark-name">TS2Kk</span>

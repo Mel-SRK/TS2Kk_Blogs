@@ -102,18 +102,6 @@ const blogPostingSchema = Astro.site
       </aside>
     )}
 
-    {post.data.featured && cover !== 'desk' && (
-      <img
-        class="article-cover"
-        src={photo.src}
-        alt={photo.alt}
-        width={photo.width}
-        height={photo.height}
-        style={photo.position ? { objectPosition: photo.position } : undefined}
-        fetchpriority="high"
-      />
-    )}
-
     <div class:list={['article-reading-grid', { 'has-contents': contents.length > 1 }]}>
       {contents.length > 1 && (
         <nav class="article-contents" aria-labelledby="article-contents-title" data-article-contents>
