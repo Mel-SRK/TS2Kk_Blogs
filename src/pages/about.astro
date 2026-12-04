@@ -37,7 +37,7 @@ const focusAreas = [
     href: pathTo(`posts/?category=${encodeURIComponent('技术')}`),
   },
 ];
-const toolchain = ['x86_64 Linux', 'GDB / pwndbg', 'IDA / Binary Ninja', 'pwntools', 'Unicorn', 'Z3', 'Obsidian', 'CMake'];
+const toolchain = ['Ghidra', 'IDA', 'Binary Ninja', 'GDB / pwndbg', 'pwntools', 'Arch Linux', 'Neovim', 'tmux', 'Obsidian'];
 ---
 
 <BaseLayout title="关于我" active="about">
@@ -64,7 +64,7 @@ const toolchain = ['x86_64 Linux', 'GDB / pwndbg', 'IDA / Binary Ninja', 'pwntoo
         我在这里写技术文章，也会整理做过的 CTF 题。题解大多出自我的 Obsidian 笔记，以 Pwn 为主，也涵盖逆向、Web 与密码学。
       </p>
       <p class="about-colophon">
-        {stats.latestDate ? `截至 ${formatDate(stats.latestDate)}，` : ''}共收录 {stats.total} 篇文章（{stats.techCount} 篇系统原理笔记与 {stats.writeupCount} 篇 CTF 题解），约 {formatWordCount(stats.totalWords)} 字。
+        {stats.latestDate ? `截至 ${formatDate(stats.latestDate)}，` : ''}共收录 {stats.total} 篇文章（{stats.techCount} 篇技术笔记与 {stats.writeupCount} 篇 CTF 题解），约 {formatWordCount(stats.totalWords)} 字。
       </p>
 
       <nav class="about-links about-contact" aria-label="联系方式">

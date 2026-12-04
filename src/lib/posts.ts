@@ -40,22 +40,32 @@ export function getRelatedPosts(post: CollectionEntry<'posts'>, posts: Collectio
 
   for (const tag of generalTags) tags.delete(tag);
 
+  const curated = post.data.related;
+  for (const id of curated) {
+    if (!posts.some((entry) => entry.id === id)) {
+      throw new Error(`文章 ${post.id} 的 related 指向不存在的文章：${id}`);
+    }
+  }
+
   return posts
     .filter((entry) => entry.id !== post.id && !isWipPost(entry))
     .map((entry) => {
       const entryTags = new Set(entry.data.tags.map(normalizeTag));
       const shared = [...tags].filter(([tag]) => entryTags.has(tag)).map(([, label]) => label);
       const sameCategory = post.data.category === entry.data.category && post.data.category !== 'Write-ups';
+      const rank = curated.indexOf(entry.id);
 
       return {
         post: entry,
         topics: shared.length ? shared.slice(0, 2) : [entry.data.category],
         score: shared.length * 2 + Number(sameCategory),
+        rank: rank === -1 ? Infinity : rank,
       };
     })
-    .filter(({ score }) => score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 3);
+    .filter(({ score, rank }) => score > 0 || rank !== Infinity)
+    .sort((a, b) => a.rank - b.rank || b.score - a.score)
+    .slice(0, Math.max(3, curated.length))
+    .map(({ post: entry, topics }) => ({ post: entry, topics }));
 }
 
 export function getCover(cover: CollectionEntry<'posts'>['data']['cover']) {

@@ -8,6 +8,10 @@ tags:
 - ABI
 - C
 cover: notebook
+related:
+  - calling-conventions
+  - linux-stack-frame
+  - elf-file-structure
 ---
 
 ABI 管两件事:函数边界上的数据怎么交接([调用约定](../calling-conventions/))，以及数据在内存里摆成什么样。后者就是这篇。
@@ -85,9 +89,3 @@ packed 关掉所有 padding，Pk 从 24 变成 13，成员偏移 0、1、9。代
 - 结构体作返回值且超过 16 字节时，隐式返回指针会占掉 rdi，第 1 个真参数顺延到 rsi（作参数时则直接拷到栈上，不影响 rdi）
 - 栈上局部变量的排布也遵守这套，所以 `char buf[16]` 后面紧跟的可能是别的局部变量而不是 rbp，溢出多少字节到返回地址要按实际栈帧算，不能只看 buf 大小
 - 堆题里的对象是 malloc 出来的结构体，偏移要对得上，chunk 头的 size 字段低位还兼作标志位
-
-## 相关
-- [调用约定](../calling-conventions/) — 函数边界上的寄存器与栈规则
-- [栈](../linux-stack-frame/) — 栈帧布局、canary 与返回地址的位置
-- [ELF文件结构](../elf-file-structure/) — 段、符号表、重定位
-- 堆 — malloc 与分配器

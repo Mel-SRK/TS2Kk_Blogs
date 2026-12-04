@@ -9,6 +9,8 @@ tags:
 - Writeup
 - 赣网杯
 cover: terminal
+related:
+  - ctf-pwn-shen-zhou2026-night-shift
 ---
 
 2026 赣网杯线上预选赛 Pwn，300 分。附件是 PIE 二进制加自带 glibc 2.39。
@@ -307,9 +309,3 @@ if __name__ == '__main__':
 ```
 flag{8qqLh3toLPgj0YCdK7dV40fCdAT2p39p}
 ```
-
-## 相关
-
-- [神舟2026-night_shift](../ctf-pwn-shen-zhou2026-night-shift/)
-- PWN工具速查
-- 堆

@@ -328,7 +328,6 @@ a.animated-underline {
 
 a.animated-underline:is(:hover, :focus-visible) {
   text-decoration-color: var(--accent);
-  text-underline-offset: .32em;
 }
 
 .cobalt-shape {
@@ -356,10 +355,6 @@ a.animated-underline:is(:hover, :focus-visible) {
 
   .blue-hover::before {
     transition: transform 340ms var(--motion-ease), opacity 220ms ease;
-  }
-
-  .animated-underline {
-    transition: color 180ms ease, text-decoration-color 180ms ease, text-underline-offset 220ms var(--motion-ease);
   }
 
   .cobalt-shape {

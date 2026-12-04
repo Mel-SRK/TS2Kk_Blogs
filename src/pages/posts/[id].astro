@@ -6,7 +6,6 @@ import {
   accessibleDate,
   formatDate,
   formatWordCount,
-  getCover,
   getPosts,
   getRelatedPosts,
   isWipPost,
@@ -34,9 +33,10 @@ interface Props {
 }
 
 const { post, newer, older, related } = Astro.props;
-const { title, description, pubDate, category, tags, cover } = post.data;
+const { title, description, pubDate, category, tags } = post.data;
 const { Content, headings } = await render(post);
-const photo = getCover(cover);
+const ogImagePath = pathTo(`og/${encodeURIComponent(post.id)}.png`);
+const publishedIso = pubDate.toISOString().slice(0, 10);
 const contents = headings.filter(({ depth }) => depth === 2 || depth === 3);
 const wip = isWipPost(post);
 const words = wordCount(post.body);
@@ -53,12 +53,12 @@ const blogPostingSchema = Astro.site
       '@type': 'BlogPosting',
       headline: title,
       description,
-      datePublished: pubDate.toISOString().slice(0, 10),
+      datePublished: publishedIso,
       inLanguage: 'zh-CN',
       articleSection: category,
       keywords: tags.join(', '),
       url: postUrl,
-      image: new URL(photo.src, Astro.site).href,
+      image: new URL(ogImagePath, Astro.site).href,
       author: {
         '@type': 'Person',
         name: siteProfile.name,
@@ -72,7 +72,7 @@ const blogPostingSchema = Astro.site
   : undefined;
 ---
 
-<BaseLayout {title} {description} cover={photo.src} active="posts" structuredData={blogPostingSchema}>
+<BaseLayout {title} {description} cover={ogImagePath} coverAlt={title} publishedTime={publishedIso} active="posts" structuredData={blogPostingSchema}>
   <article class="container reading-page article-page" data-article-reader>
     <div class="reading-progress" aria-hidden="true" hidden data-reading-progress></div>
     <header class="reading-heading article-heading">

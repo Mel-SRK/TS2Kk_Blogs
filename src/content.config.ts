@@ -13,6 +13,8 @@ const posts = defineCollection({
     cover: z.enum(['desk', 'observatory', 'terminal', 'notebook', 'signal']).default('desk'),
     featured: z.boolean().default(false),
     example: z.boolean().default(false),
+    /** 手动指定的相关文章 id，优先排在自动推荐之前。 */
+    related: z.array(z.string().trim().min(1)).default([]),
   }),
 });
 

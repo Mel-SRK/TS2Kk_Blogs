@@ -9,6 +9,10 @@ tags:
 - Writeup
 - 赣网杯
 cover: terminal
+related:
+  - ctf-pwn-shen-zhou2026-anneal
+  - rop-techniques
+  - stack-canary
 ---
 
 2026 赣网杯线上预选赛 Pwn，100 分。64 位非 PIE ELF，Canary 和 NX 开着，没有 PIE。
@@ -79,9 +83,3 @@ if __name__ == '__main__':
 ```
 flag{m0T4DnNFYfNyqF0VsqPyQ2APWywMn8y5}
 ```
-
-## 相关
-
-- [神舟2026-anneal](../ctf-pwn-shen-zhou2026-anneal/)
-- [ROP](../rop-techniques/)
-- [Canary保护原理](../stack-canary/)

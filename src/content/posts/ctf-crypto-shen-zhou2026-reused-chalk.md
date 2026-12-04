@@ -9,6 +9,8 @@ tags:
 - Writeup
 - 赣网杯
 cover: observatory
+related:
+  - ctf-reverse-shen-zhou2026-rev1
 ---
 
 2026 赣网杯线上预选赛 Crypto，100 分。附件是一个 `signatures.json`，里面写着签名方案和两条签名。
@@ -58,7 +60,3 @@ print(bytes(a ^ b for a, b in zip(enc, ks)).decode())
 ```
 flag{a_reused_nonce_writes_the_private_key}
 ```
-
-## 相关
-
-- [神舟2026-rev1](../ctf-reverse-shen-zhou2026-rev1/)

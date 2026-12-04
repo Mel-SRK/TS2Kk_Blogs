@@ -1,0 +1,41 @@
+name: CI Checks
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install CJK fonts for OG cards
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Type check
+        run: npm run check
+      - name: Build and verify root output
+        run: |
+          npm run build
+          npm run verify
+      - name: Build and verify GitHub Pages subpath output
+        env:
+          SITE_URL: https://mel-srk.github.io/TS2Kk_Blogs/
+          BASE_PATH: /TS2Kk_Blogs
+        run: |
+          npm run build
+          npm run verify
+          npm run verify:browser

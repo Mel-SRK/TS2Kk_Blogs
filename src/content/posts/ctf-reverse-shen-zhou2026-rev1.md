@@ -9,6 +9,9 @@ tags:
 - Writeup
 - 赣网杯
 cover: observatory
+related:
+  - ctf-reverse-shen-zhou2026-rev2
+  - ctf-crypto-shen-zhou2026-reused-chalk
 ---
 
 2026 赣网杯线上预选赛 Reverse，100 分。附件是一个 7 KB 的 PE32，用 wine 跑起来会要求输入 flag。
@@ -62,8 +65,3 @@ print(out.decode())
 ```
 flag{oac6dabo3cdac95b}
 ```
-
-## 相关
-
-- [神舟2026-rev2](../ctf-reverse-shen-zhou2026-rev2/)
-- [神舟2026-reused_chalk](../ctf-crypto-shen-zhou2026-reused-chalk/)

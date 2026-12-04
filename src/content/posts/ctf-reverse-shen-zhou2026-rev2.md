@@ -9,6 +9,8 @@ tags:
 - Writeup
 - 赣网杯
 cover: observatory
+related:
+  - ctf-reverse-shen-zhou2026-rev1
 ---
 
 2026 赣网杯线上预选赛 Reverse，200 分。PE32，节表被改得乱七八糟（节名 `TJA!`，入口 `0x408b70`）。
@@ -67,8 +69,3 @@ print(bytes(p).decode())
 ```
 flag{bac80acc1da24aa47b6a30f5ef683345}
 ```
-
-## 相关
-
-- [神舟2026-rev1](../ctf-reverse-shen-zhou2026-rev1/)
-- UPX脱壳

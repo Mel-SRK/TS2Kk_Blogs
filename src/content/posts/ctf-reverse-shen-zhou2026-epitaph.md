@@ -9,6 +9,9 @@ tags:
 - Writeup
 - 赣网杯
 cover: observatory
+related:
+  - ctf-reverse-shen-zhou2026-rev1
+  - ctf-reverse-shen-zhou2026-rev2
 ---
 
 2026 赣网杯线上预选赛 Reverse，300 分。stripped ELF64，`.text` 只有 0x179d，`.rodata` 却有 0x6df60，题目把逻辑塞进了数据段。
@@ -57,8 +60,3 @@ verify True end None bufT 1
 ```
 flag{e3566e46-73b9-458b-8cbd-2fec043d8ef6}
 ```
-
-## 相关
-
-- [神舟2026-rev1](../ctf-reverse-shen-zhou2026-rev1/)
-- [神舟2026-rev2](../ctf-reverse-shen-zhou2026-rev2/)

@@ -9,6 +9,8 @@ tags:
 - Writeup
 - 赣网杯
 cover: signal
+related:
+  - ctf-shen-zhou2026-summary
 ---
 
 2026 赣网杯线上预选赛 Web，200 分。附件是一套 JDK 17 源码加前端页面，服务用 `com.sun.net.httpserver` 直接起，入口类 `ctf.tide.Station`。
@@ -64,7 +66,3 @@ $ ZC_DRYRUN=1 ctfrun sh run_local.sh
 
 - 真实靶机上 `sheets` 目录里放秘密文件的文件名要等于 `Label.held(drift)`，或者是指向 `/flag` 的同名软链。如果镜像里只有 `east.txt`，这条链读出来是空，得另找路径。
 - 比赛时这道题被平台记为我们队已解，但没有留下 flag 文本，也没有对应的提交记录，这条利用链没有对真靶机验证过。
-
-## 相关
-
-- [神舟2026 赣网杯线上预选赛](../ctf-shen-zhou2026-summary/)
